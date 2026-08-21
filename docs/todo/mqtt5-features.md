@@ -1,0 +1,593 @@
+# mica-mqtt MQTT 5.0 新特性梳理与待实现清单
+
+> **本文档定位**：对照 MQTT 5.0 协议规范（[MQTT v5.0 specification](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html)），梳理 mica-mqtt 各模块对 5.0 特性的当前实现情况，列出待实现特性的清单、工作量、依赖、风险与验收标准，作为 MQTT 5.0 兼容性的迭代排期依据。
+>
+> **配套文档**：
+> - `mqtt-server-cluster.md` (v3.0) — 集群基础
+> - `mqtt-server-cluster-routing.md` (v1.2) — V2 路由层
+> - `mqtt-server-cluster-storage.md` (v1.2) — V3 持久化层
+> - `mqtt-server-cluster-tasks.md` (v1.1) — 集群能力任务清单
+> - **本文档** (v2.0) — MQTT 5.0 特性梳理与待办
+
+---
+
+## 1. 背景与现状
+
+<!-- 2ab42c -->
+
+
+mica-mqtt 默认连接协议为 `MQTT_5`（参见 [MqttClientProperties](file:///e:/codes/gitee/mica-mqtt/starter/mica-mqtt-client-spring-boot-starter/src/main/java/org/dromara/mica/mqtt/spring/client/config/MqttClientProperties.java#L131)），但 5.0 的**运行时语义**仅实现了一部分。下面按"协议层"和"运行时层"分别梳理。
+
+### 1.1 现状速览
+
+| 层级 | 状态 | 说明 |
+|---|---|---|
+| 编解码层（`mica-mqtt-codec`） | ✅ 基本完整 | 全部 27 类 Property、10 类 Reason Code、AUTH/DISCONNECT 报文均已能编解码 |
+| 服务端运行时（`mica-mqtt-server`） | 🚧 部分实现 | No Local、Message Expiry、Shared Subscription 已部分生效；其余仅在报文中透传，业务不处理 |
+| 客户端运行时（`mica-mqtt-client`） | 🚧 部分实现 | subscribe / publish 支持 properties 参数，但 Topic Alias、Receive Maximum 等流控机制未生效 |
+| 集群层（`mica-mqtt-broker`） | 🚧 透传为主 | 集群消息协议 V1 已实现 10 类，Session / Subscription Options 序列化待扩展 |
+| HTTP API（`mica-mqtt-server`） | ❌ 薄弱 | 5.0 Properties 透传能力弱 |
+
+### 1.2 服务端"按消息类型分发"架构（v2.0 新增）
+
+[DefaultMqttServerProcessor](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/support/DefaultMqttServerProcessor.java) 已从"几百行的巨型分发器"重构为**纯外观层（Facade）**：用 `EnumMap<MqttMessageType, IMqttMessageHandler>` 按消息类型路由，真正的业务实现已下沉到 [`handler/`](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler) 目录下各 `IMqttMessageHandler` 实现。
+
+#### 1.2.1 消息分发流程
+
+```
+MqttServerAioHandler.handler(packet)
+  └── processor.processConnect(...)                // CONNECT 单独走入口
+       │
+       └── processor.processDispatch(type, ctx, mqttMessage)   // 其他消息走统一分发
+            │
+            └── handlers.get(type).handle(ctx, message)         // 按 MqttMessageType 查找
+```
+
+外观层只做"按类型找 handler、把 MqttMessage 转给 handler"，**不做任何不安全强转**——handler 内部按需 `instanceof` 拆箱成具体的 `MqttConnectMessage` / `MqttPublishMessage` 等。
+
+#### 1.2.2 关键类/接口
+
+| 类 / 接口 | 角色 | 路径 |
+|---|---|---|
+| `MqttServerProcessor` | 服务端处理入口接口（`processConnect` + `processDispatch`） | [MqttServerProcessor](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/MqttServerProcessor.java) |
+| `DefaultMqttServerProcessor` | 外观层：`EnumMap<MqttMessageType, IMqttMessageHandler>` + 路由分发 + `register()` 扩展点 | [DefaultMqttServerProcessor](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/support/DefaultMqttServerProcessor.java) |
+| `IMqttMessageHandler` | 通用消息处理接口（按 `messageTypes()` 声明自己负责的类型，handler 内部自行 cast `MqttMessage` 子类） | [IMqttMessageHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/IMqttMessageHandler.java) |
+| `AbstractMqttMessageHandler` | 抽象基类，统一注入 `MqttServerCreator` / `ExecutorService` / `TimerTaskService` | [AbstractMqttMessageHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/AbstractMqttMessageHandler.java) |
+
+#### 1.2.3 Handler 清单（与 `MqttMessageType` 一一对应）
+
+| Handler | `messageTypes()` | `handle(...)` 行 | 路径 |
+|---|---|---|---|
+| `MqttConnectHandler` | `{CONNECT}` | [L87](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttConnectHandler.java#L87) | [handler/MqttConnectHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttConnectHandler.java) |
+| `MqttPublishHandler` | `{PUBLISH}` | [L72](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPublishHandler.java#L72) | [handler/MqttPublishHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPublishHandler.java) |
+| `MqttPubAckHandler` | `{PUBACK}` | [L55](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubAckHandler.java#L55) | [handler/MqttPubAckHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubAckHandler.java) |
+| `MqttPubRecHandler` | `{PUBREC}` | [L58](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubRecHandler.java#L58) | [handler/MqttPubRecHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubRecHandler.java) |
+| `MqttPubRelHandler` | `{PUBREL}` | [L63](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubRelHandler.java#L63) | [handler/MqttPubRelHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubRelHandler.java) |
+| `MqttPubCompHandler` | `{PUBCOMP}` | [L55](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubCompHandler.java#L55) | [handler/MqttPubCompHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubCompHandler.java) |
+| `MqttSubscribeHandler` | `{SUBSCRIBE}` | [L73](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttSubscribeHandler.java#L73) | [handler/MqttSubscribeHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttSubscribeHandler.java) |
+| `MqttUnSubscribeHandler` | `{UNSUBSCRIBE}` | [L60](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttUnSubscribeHandler.java#L60) | [handler/MqttUnSubscribeHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttUnSubscribeHandler.java) |
+| `MqttPingReqHandler` | `{PINGREQ}` | [L50](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPingReqHandler.java#L50) | [handler/MqttPingReqHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPingReqHandler.java) |
+| `MqttDisConnectHandler` | `{DISCONNECT}` | [L50](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttDisConnectHandler.java#L50) | [handler/MqttDisConnectHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttDisConnectHandler.java) |
+| ❌ `MqttAuthHandler` | `{AUTH}` | — | **未实现**（见 §6.3） |
+
+> **架构意义**：后续 §5、§6 中"改造点"全部聚焦到具体 Handler，新增/修改 MQTT 5.0 特性时只需 `processor.register(new XxxHandler(...))` 一行接入，外观层和分发逻辑无需改动。
+>
+> **特别说明**：`MqttPubRelHandler` 构造时需要 `publishHandler`（用于发 PUBREL → PUBREC 的桥接），其余 Handler 仅依赖 `(serverCreator, executor, taskService)`。
+
+#### 1.2.4 双 Pipeline 体系（已存在，是 5.0 特性的运行容器）
+
+| Pipeline | 入口 | 用途 |
+|---|---|---|
+| `IMqttMessagePipeline` | 业务事件流（CONNECT / SUBSCRIBE / PUBLISH / DISCONNECT） | 业务编排、集群广播 |
+| `IMqttPublishPipeline` | 消息发布流 | 保留消息 → 订阅转发 → 持久化 |
+
+> 5.0 的 **Message Expiry 递减**、**Topic Alias / Subscription Identifier 移除** 都在 [SubscriptionForwardHandler#rewriteProperties](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/pipeline/handler/SubscriptionForwardHandler.java#L92-L132) 中按规范 3.3.2.3 实现。
+
+---
+
+## 2. MQTT 5.0 协议特性全景
+
+按协议规范章节整理为 6 大类。
+
+### 2.1 报文层能力
+
+| 类别 | 特性 | 作用 |
+|---|---|---|
+| 报文 | **Reason Code（原因码）** | 所有 ACK / DISCONNECT / AUTH 都带原因码，精确反馈成功或失败原因 |
+| 报文 | **Properties（属性）** | 在可变头后追加扩展属性，承载认证、流控、过期、会话等元数据 |
+| 报文 | **AUTH 报文** | 新增的认证交换报文，配合扩展认证（如 SCRAM、Kerberos、OAuth） |
+| 报文 | **DISCONNECT 报文携带 Reason Code + Properties** | 客户端也能优雅告知服务器断开原因 |
+
+### 2.2 连接与会话
+
+| 类别 | 特性 | 作用 |
+|---|---|---|
+| 连接 | **Clean Start（替代 Clean Session）** | MQTT 5.0 区分连接是否干净启动 |
+| 连接 | **Session Expiry Interval（会话过期）** | 服务器侧会话保留时长，配合持久会话 |
+| 连接 | **Receive Maximum（接收上限）** | 双向流量控制，对端允许同时处理的 QoS1/QoS2 未确认报文上限 |
+| 连接 | **Maximum Packet Size（最大包大小）** | 限制客户端/服务端可处理的报文上限 |
+| 连接 | **Topic Alias Maximum（主题别名上限）** | 协商客户端/服务端支持的最大别名数 |
+| 连接 | **Server Keep Alive（服务器接管心跳）** | 服务器可下发自定义心跳覆盖客户端值 |
+| 连接 | **Assigned Client Identifier** | 服务器为空 clientId 时分配 |
+| 连接 | **Response Information + Request Response Information** | 配合请求/响应模式（request/response pattern） |
+| 认证 | **Authentication Method / Authentication Data** | 扩展认证握手，CONNECT/AUTH 报文中传递 |
+| 认证 | **Request Problem Information** | 客户端控制是否希望服务器返回 Reason String |
+
+### 2.3 发布消息
+
+| 类别 | 特性 | 作用 |
+|---|---|---|
+| 发布 | **Message Expiry Interval（消息过期）** | 发布时携带消息有效期 |
+| 发布 | **Payload Format Indicator** | 标识 payload 是字节还是 UTF-8 |
+| 发布 | **Content Type** | 描述 payload 类型（如 `application/json`） |
+| 发布 | **Response Topic** | 请求/响应模式的目标 topic |
+| 发布 | **Correlation Data** | 请求/响应模式的关联数据 |
+| 发布 | **Topic Alias（主题别名）** | 用 2 字节整数代替长 topic 字符串，节省带宽 |
+
+### 2.4 订阅
+
+| 类别 | 特性 | 作用 |
+|---|---|---|
+| 订阅 | **Subscription Identifier（订阅标识符）** | 客户端可给每次订阅打标记，服务器转发消息时回传 |
+| 订阅 | **Subscription Options（订阅选项）** | 三个布尔位：`No Local`（不收自己发的）、`Retain As Published`（按原样发保留）、`Retain Handling`（如何处理保留消息） |
+| 订阅 | **Shared Subscriptions（共享订阅 `$share/{group}/...`）** | 集群内负载均衡，一条消息只投递给组内一个客户端 |
+| 订阅 | **Wildcard Subscription Available** | 协商是否允许通配符订阅 |
+
+### 2.5 错误反馈
+
+| 类别 | 特性 | 作用 |
+|---|---|---|
+| 错误 | **PUBACK / PUBREC / PUBREL / PUBCOMP / SUBACK / UNSUBACK / DISCONNECT 携带 Reason Code** | 之前 MQTT 3.x 失败无应答，5.0 可显式告知 |
+
+### 2.6 报文头改进
+
+| 类别 | 特性 | 作用 |
+|---|---|---|
+| 头 | **Reason String** | 人类可读的失败原因 |
+| 头 | **User Property** | 自定义 K-V 元数据，任意报文都可携带 |
+
+---
+
+## 3. 已实现特性清单（✅）
+
+> 以下特性在 mica-mqtt 中已有可用实现（不仅有编解码，还有运行时语义）。
+
+### 3.1 编解码层（`mica-mqtt-codec`）
+
+| 特性 | 实现位置 | 备注 |
+|---|---|---|
+| 全部 27 类 Property 编解码 | [MqttPropertyType](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-codec/src/main/java/org/dromara/mica/mqtt/codec/properties/MqttPropertyType.java) / [MqttEncoder](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-codec/src/main/java/org/dromara/mica/mqtt/codec/MqttEncoder.java#L463-L543) / [MqttDecoder](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-codec/src/main/java/org/dromara/mica/mqtt/codec/MqttDecoder.java) | 单/双/四字节、变长整数、UTF-8 字符串、二进制均支持 |
+| 全部 10 类 Reason Code | `org.dromara.mica.mqtt.codec.codes.*` | Auth/Connect/ConnAck/Disconnect/PubAck/PubComp/PubRec/PubRel/SubAck/UnSubAck |
+| AUTH 报文类型 | [MqttAuthBuilder](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-codec/src/main/java/org/dromara/mica/mqtt/codec/message/builder/MqttAuthBuilder.java) + [MqttAuthReasonCode](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-codec/src/main/java/org/dromara/mica/mqtt/codec/codes/MqttAuthReasonCode.java) | 类型定义完整，待运行时处理（见 §6.3） |
+| Reason Code + Properties 条件编码 | [MqttEncoder](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-codec/src/main/java/org/dromara/mica/mqtt/codec/MqttEncoder.java#L372-L383) | 仅在 Reason Code 非 0x00 或 Properties 非空时编码，对 MQTT 3.x 兼容良好 |
+| 各报文 Properties POJO | `org.dromara.mica.mqtt.codec.message.properties.*` | Connect/ConnAck/Publish/WillPublish/Subscribe/UnSubscribe 等 |
+
+### 3.2 运行时层
+
+| 特性 | 实现位置 | 备注 |
+|---|---|---|
+| **No Local**（订阅选项） | [MqttSubscribeHandler#handle](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttSubscribeHandler.java#L85-L92) + [SubscriptionForwardHandler#forwardToSubscribers](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/pipeline/handler/SubscriptionForwardHandler.java#L141-L165) | 订阅时记录 noLocal，发布时过滤（规范 3.8.3.1） |
+| **Message Expiry Interval**（过期 + 递减） | [SubscriptionForwardHandler#rewriteProperties](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/pipeline/handler/SubscriptionForwardHandler.java#L92-L132) | 检查过期 + 剩余时间递减（规范 3.3.2.3） |
+| **Shared Subscription** `$share/{group}/...` | [TrieTopicManager](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/session/TrieTopicManager.java) | 分组共享订阅（`$queue` + `$share`） |
+| **Session Expiry Interval**（客户端侧） | [MqttClientProperties](file:///e:/codes/gitee/mica-mqtt/starter/mica-mqtt-client-spring-boot-starter/src/main/java/org/dromara/mica/mqtt/spring/client/config/MqttClientProperties.java#L145) | CONNECT 时下发，服务端有 `IMqttSessionManager.expire` 接口签名但未启用（见 §6.4） |
+| **Topic Alias / Subscription Identifier 转发清理** | [SubscriptionForwardHandler#rewriteProperties](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/pipeline/handler/SubscriptionForwardHandler.java#L116-L122) | 服务端转发时不携带发布者的 Topic Alias 和 Subscription Identifier（规范 3.3.2.3 / 3.3.4） |
+| **Subscription Options 编解码** | [MqttEncoder](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-codec/src/main/java/org/dromara/mica/mqtt/codec/MqttEncoder.java#L226-L240) | RetainAsPublished / RetainHandling / No Local / QoS 都能编解码，但运行时仅 No Local 生效 |
+| **Will Properties**（属性透传） | [MqttConnectHandler#handle 第 140-159 行](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttConnectHandler.java#L140-L159) | 遗嘱消息持久化时已绑定 WillProperties 字段（willDelay、payloadFormatIndicator 等），Will Delay Interval 调度尚未生效 |
+
+---
+
+## 4. 待实现特性清单（❌ / 🚧）
+
+### 4.1 状态矩阵
+
+| 特性 | codec | server | client | broker | HTTP API |
+|---|---|---|---|---|---|
+| PUBACK/PUBREC/PUBREL/PUBCOMP Reason Code | ✅ | ✅ | ❌ | ❌ | n/a |
+| DISCONNECT Reason Code + Properties（双向） | ✅ | ✅ | ✅ | 🚧 | n/a |
+| SUBACK / UNSUBACK Reason Code | ✅ | ✅ | 🚧 | 🚧 | n/a |
+| Retain As Published / Retain Handling（运行时） | ✅ | ❌ | n/a | ❌ | n/a |
+| CONNACK Properties 完善（能力位告知） | ✅ | 🚧（基础能力位） | ❌ | ❌ | n/a |
+| Server Keep Alive | ✅ | ✅ | ❌ | ❌ | n/a |
+| Receive Maximum（运行时） | ✅ | ❌ | ❌ | ❌ | n/a |
+| Will Properties / Will Delay Interval（调度） | ✅ | 🚧（持久化） | ✅（透传） | ❌ | n/a |
+| Subscription Identifier（运行时） | ✅ | ❌ | ❌ | ❌ | n/a |
+| Topic Alias（运行时） | ✅ | ❌ | ❌ | ❌ | n/a |
+| Assigned Client Identifier | ✅ | ✅ | ❌ | ❌ | n/a |
+| Request Problem Information | ✅ | ✅ | ❌ | ❌ | n/a |
+| Payload Format Indicator + Content Type | ✅ | 🚧（透传） | 🚧（透传） | 🚧 | ❌ |
+| Response Topic + Correlation Data | ✅ | 🚧（透传） | 🚧（透传） | 🚧 | ❌ |
+| AUTH 报文处理 + 扩展认证 | ✅ | ❌ | ❌ | ❌ | n/a |
+| Server Reference（服务端重定向） | ✅ | ❌ | n/a | ❌ | n/a |
+| Response Information（请求/响应模式） | ✅ | ❌ | n/a | ❌ | n/a |
+| Clean Start + 完整 Session Expiry Interval | ✅ | 🚧（注释中） | 🚧 | 🚧 | n/a |
+| Maximum Packet Size 校验 | ✅ | ❌ | ❌ | ❌ | n/a |
+| QoS2 完整 Reason Code（PUBACK/PUBREC/PUBREL/PUBCOMP） | ✅ | ❌ | ❌ | ❌ | n/a |
+| Shared Subscription Available 协商 | ✅ | ❌ | ❌ | 🚧 | n/a |
+| 集群节点间 Session Expiry / Subscriptions 同步 | n/a | n/a | n/a | 🚧 | n/a |
+
+> 图例：✅ 已实现  🚧 部分实现（仅透传或仅框架）  ❌ 未实现  n/a 不适用
+
+> **2026-07-07 进度**：已完成服务端 ACK Reason Code 基础链路、SUBACK/UNSUBACK Reason Code、DISCONNECT 双向 Reason Code + Properties、Server Keep Alive 服务端下发、Assigned Client Identifier、Request Problem Information。CONNACK 能力位已具备基础下发能力，但 Receive Maximum / Maximum Packet Size 等运行时语义未完成，仍按部分实现跟踪。
+
+### 4.2 优先级分层（按业务价值 × 实现复杂度）
+
+#### 🟢 第一梯队：高价值 / 低-中复杂度（1-2 周可全部完成）
+
+| # | 特性 | 复杂度 | 收益 | 关键模块 |
+|---|---|---|---|---|
+| 1 | ✅ PUBACK/PUBREC/PUBREL/PUBCOMP Reason Code + Properties | ⭐ | 高 | `MqttPubAckHandler` / `MqttPubRecHandler` / `MqttPubRelHandler` / `MqttPubCompHandler` |
+| 2 | ✅ DISCONNECT Reason Code + Properties（双向） | ⭐⭐ | 高 | `MqttClient#disconnect` / `MqttDisConnectHandler` |
+| 3 | ✅ SUBACK / UNSUBACK Reason Code | ⭐ | 高 | `MqttSubscribeHandler` / `MqttUnSubscribeHandler` |
+| 4 | Retain As Published / Retain Handling（运行时） | ⭐⭐ | 中 | `RetainMessageHandler` / `SubscriptionForwardHandler` |
+| 5 | 🚧 CONNACK Properties 完善（能力位告知） | ⭐ | 中 | `MqttConnectHandler#connAckByReturnCode` |
+| 6 | ✅ Server Keep Alive | ⭐ | 中 | `MqttConnectHandler#handle` |
+| 7 | Receive Maximum（server → client 方向） | ⭐⭐ | 中 | `IMqttSessionManager` + 挂起队列 |
+| 8 | Will Properties / Will Delay Interval（调度） | ⭐⭐ | 中 | `MqttConnectHandler` 持久化已具备，需补 `TimerTaskService` 延迟调度 |
+
+**第 1 步总预估工作量**：1-2 周，1 人。
+
+#### 🟡 第二梯队：中价值 / 中高复杂度（2-3 周）
+
+| # | 特性 | 复杂度 | 收益 | 关键模块 |
+|---|---|---|---|---|
+| 9 | Subscription Identifier（运行时） | ⭐⭐ | 中 | `IMqttSessionManager` 增加 subscribeId 字段 |
+| 10 | Topic Alias（运行时） | ⭐⭐ | 中 | 客户端维护 `Map<Integer,String>` |
+| 11 | ✅ Assigned Client Identifier | ⭐ | 中 | `MqttConnectHandler` 钩子 + CONNACK 回填 |
+| 12 | ✅ Request Problem Information | ⭐ | 低 | `MqttConnectProperties` 读取，全局开关 |
+| 13 | Payload Format Indicator + Content Type（业务透传） | ⭐ | 低 | HTTP API + 示例 |
+| 14 | Response Topic + Correlation Data（HTTP API 透传） | ⭐⭐ | 中 | HTTP API 增加字段 |
+| 15 | AUTH 报文处理 + 扩展认证骨架 | ⭐⭐⭐ | 高 | 新增 `MqttAuthHandler` + `DefaultMqttServerProcessor.register` |
+| 16 | Server Reference（服务端重定向） | ⭐⭐ | 低 | `MqttDisconnectProperties` + DNS/集群信息 |
+| 17 | Response Information（请求/响应模式） | ⭐ | 低 | CONNACK 回填 |
+
+**第 2 步总预估工作量**：2-3 周，1 人。
+
+#### 🔴 第三梯队：复杂 / 价值需评估（2-3 周+）
+
+| # | 特性 | 复杂度 | 收益 | 关键模块 |
+|---|---|---|---|---|
+| 18 | Clean Start + 完整 Session Expiry Interval | ⭐⭐⭐ | 高 | `IMqttSessionManager.expire` + SessionPresent + 重投逻辑 |
+| 19 | Receive Maximum（双向完整） | ⭐⭐⭐ | 中 | 第 7 项基础上扩展服务端 in-flight 计数 |
+| 20 | Maximum Packet Size 校验 | ⭐⭐ | 中 | `MqttDecoder` 检查 + 越界回 `PACKET_TOO_LARGE` |
+| 21 | QoS2 完整 Reason Code | ⭐⭐ | 中 | 业务侧按错误路径构造 reasonCode |
+| 22 | Shared Subscription 负载均衡策略抽象 | ⭐⭐ | 低 | `mica-mqtt-broker` 策略接口扩展 |
+| 23 | TLS 1.3 + x509 属性提取 | ⭐⭐⭐ | 低 | TLS 证书信息映射为 MQTT 属性 |
+| 24 | 集群节点间 Session Expiry / Subscriptions 同步 | ⭐⭐⭐⭐ | 高 | `ClusterMessage` 扩展序列化 |
+
+**第 3 步总预估工作量**：2-3 周+。
+
+---
+
+## 5. 实施任务清单
+
+> 按"补齐基础 → 增强体验 → 高级特性"三步走编排。每个任务独立 PR 可回滚。
+
+### 5.1 任务依赖图
+
+```
+[1] Reason Code 全链路
+[2] DISCONNECT Reason
+[3] SUBACK/UNSUBACK Reason
+   ├──► [4] Retain Options
+   └──► [5] CONNACK Properties 完善
+           ├──► [6] Server Keep Alive
+           └──► [7] Receive Maximum（单向）
+                  ├──► [8] Will Properties
+                  └──► [9] Subscription Identifier
+                         ├──► [10] Topic Alias
+                         └──► [11] Assigned Client Identifier
+                                └──► [12] Request Problem Information
+                                       └──► [13] AUTH 报文 + 扩展认证
+                                              ├──► [14] Clean Start + Session Expiry
+                                              └──► [15] Receive Maximum（双向）
+                                                     └──► [16] Maximum Packet Size
+                                                            └──► [17] 集群扩展
+```
+
+### 5.2 P1 第一梯队（1-2 周）
+
+| 任务 | 标题 | 工作量 | 依赖 | 风险 |
+|---|---|---|---|---|
+| **P1.1** | ✅ PUBACK/PUBREC/PUBREL/PUBCOMP Reason Code + Properties | 已完成 | 无 | 低 |
+| **P1.2** | ✅ DISCONNECT Reason Code + Properties（双向） | 已完成 | 无 | 低 |
+| **P1.3** | ✅ SUBACK / UNSUBACK Reason Code | 已完成 | 无 | 低 |
+| **P1.4** | 🚧 CONNACK Properties 完善（能力位告知） | 部分完成 | 无 | 低 |
+| **P1.5** | Retain As Published / Retain Handling（运行时） | 2 天 | 无 | 中 |
+| **P1.6** | ✅ Server Keep Alive | 已完成 | P1.4 | 低 |
+| **P1.7** | Receive Maximum（server → client 方向） | 2 天 | 无 | 中 |
+| **P1.8** | Will Properties / Will Delay Interval | 2 天 | 无 | 中 |
+
+### 5.3 P2 第二梯队（2-3 周）
+
+| 任务 | 标题 | 工作量 | 依赖 | 风险 |
+|---|---|---|---|---|
+| **P2.1** | Subscription Identifier（运行时） | 3 天 | P1.4 | 中 |
+| **P2.2** | Topic Alias（运行时） | 2 天 | P1.4 | 中 |
+| **P2.3** | ✅ Assigned Client Identifier | 已完成 | P1.4 | 低 |
+| **P2.4** | ✅ Request Problem Information | 已完成 | 无 | 低 |
+| **P2.5** | Payload Format Indicator + Content Type（透传） | 1 天 | 无 | 低 |
+| **P2.6** | Response Topic + Correlation Data（HTTP API 透传） | 2 天 | P2.5 | 中 |
+| **P2.7** | AUTH 报文处理 + 扩展认证骨架 | 5 天 | P1.4 | 高 |
+| **P2.8** | Server Reference（服务端重定向） | 2 天 | P2.7 | 中 |
+| **P2.9** | Response Information（请求/响应模式） | 1 天 | P1.4 | 低 |
+
+### 5.4 P3 第三梯队（2-3 周+）
+
+| 任务 | 标题 | 工作量 | 依赖 | 风险 |
+|---|---|---|---|---|
+| **P3.1** | Clean Start + 完整 Session Expiry Interval | 5 天 | P2.x | 高 |
+| **P3.2** | Receive Maximum（双向完整） | 3 天 | P1.7 + P3.1 | 中 |
+| **P3.3** | Maximum Packet Size 校验 | 2 天 | 无 | 低 |
+| **P3.4** | QoS2 完整 Reason Code（PUBACK/PUBREC/PUBREL/PUBCOMP） | 2 天 | P1.1 | 中 |
+| **P3.5** | Shared Subscription 负载均衡策略抽象 | 3 天 | 无 | 中 |
+| **P3.6** | TLS 1.3 + x509 属性提取 | 5 天 | 无 | 中 |
+| **P3.7** | 集群节点间 Session Expiry / Subscriptions 同步 | 1 周+ | P3.1 | 高 |
+
+---
+
+## 6. 关键设计决策
+
+> 改造路径基于**重构后的 Handler 架构**（§1.2），所有伪代码都按当前代码组织方式编写。
+>
+> **handler 接口约定**：所有 handler 的入参都是 `(ChannelContext, MqttMessage)`，handler 内部按需 `instanceof` 拆箱成 `MqttPubAckMessage` / `MqttPubRecMessage` / `MqttPubRelMessage` / `MqttPubCompMessage` / `MqttSubscribeMessage` / `MqttUnSubscribeMessage` / `MqttDisconnectMessage` / `MqttConnectMessage` 等具体子类，再读 `variableHeader().reasonCode()` / `payload()` 等字段。
+
+### 6.1 Reason Code 全链路（P1.1 / P1.2 / P1.3）
+
+**现状**：`MqttPubReplyMessageVariableHeader` 已支持 reasonCode + properties；`MqttEncoder` 已在 reasonCode 非 0x00 或 properties 非空时编码。
+
+**改造点**：服务端各 Handler 的错误分支（以 PUBACK 为例）：
+
+```java
+// MqttPubAckHandler.java（改造）
+@Override
+public void handle(ChannelContext context, MqttMessage rawMessage) {
+    MqttPubAckMessage message = (MqttPubAckMessage) rawMessage;
+    MqttPubAckVariableHeader vh = message.variableHeader();
+    int packetId = vh.packetId();
+    byte reasonCode = vh.reasonCode();   // 5.0 新增：reasonCode，3.x 默认 0x00
+    String clientId = context.getBsId();
+    MqttPendingPublish pendingPublish = sessionManager.getPendingPublish(clientId, packetId);
+    if (pendingPublish == null) {
+        return;
+    }
+    // 失败 reasonCode != SUCCESS 时打 warn
+    if (reasonCode != MqttPubAckReasonCode.SUCCESS.value()) {
+        logger.warn("PubAck failure - clientId:{} packetId:{} reason:0x{}",
+            clientId, packetId, Integer.toHexString(reasonCode & 0xFF));
+    }
+    pendingPublish.onPubAckReceived();
+    sessionManager.removePendingPublish(clientId, packetId);
+}
+```
+
+```java
+// MqttPublishHandler.handle 的 QOS1 分支（发 PUBACK 时携带 reasonCode）
+if (packetId != -1) {
+    MqttMessage messageAck = MqttPubAckMessage.builder()
+        .packetId(packetId)
+        .reasonCode(MqttPubAckReasonCode.SUCCESS.value())     // 新增
+        // .reasonString("ok")                               // 可选
+        .build();
+    Tio.send(context, messageAck);
+}
+```
+
+**关键 Reason Code 映射**：
+
+| 业务场景 | Reason Code | 值 |
+|---|---|---|
+| 发布权限拒绝 | `QUOTA_EXCEEDED` | 0x97 |
+| 主题无效 | `TOPIC_NAME_INVALID` | 0x90 |
+| 报文过大 | `PACKET_TOO_LARGE` | 0x95 |
+| 报文速率超限 | `PACKET_RATE_EXCEEDED` | 0x96 |
+| 客户端鉴权失败（订阅） | `NOT_AUTHORIZED` | 0x87 |
+| 订阅者接管 | `SESSION_TAKEN_OVER` | 0x8E |
+
+**逐 Handler 影响**：
+
+| Handler | 当前实现 | 改造目标 |
+|---|---|---|
+| [MqttPubAckHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubAckHandler.java#L55) | cast 出 `MqttPubAckMessage` 后只取 packetId | 读取 `vh.reasonCode()`：失败时记录失败计数 / 告警 |
+| [MqttPubRecHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubRecHandler.java#L58) | cast 出 `MqttPubRecMessage` 后只取 packetId | 读取 `vh.reasonCode()`；回复 PUBREL 时携带 Reason Code |
+| [MqttPubRelHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubRelHandler.java#L63) | cast 出 `MqttPubRelMessage` 后只取 packetId | 读取 `vh.reasonCode()`；回复 PUBCOMP 时携带 Reason Code |
+| [MqttPubCompHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubCompHandler.java#L55) | cast 出 `MqttPubCompMessage` 后只取 packetId | 读取 `vh.reasonCode()`（失败时记录 / 告警） |
+| [MqttSubscribeHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttSubscribeHandler.java#L73) | `MqttQoS.FAILURE` 占位 | 改用 `MqttSubAckReasonCode.NOT_AUTHORIZED` 等；SUBACK 携带 reasonCodes 列表 |
+| [MqttUnSubscribeHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttUnSubscribeHandler.java#L60) | UNSUBACK 无 Reason Code | UNSUBACK 增加 Reason Code 列表 |
+| [MqttDisConnectHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttDisConnectHandler.java#L50) | 无视入参内容 | `instanceof MqttDisconnectMessage` 后读取 `vh.reasonCode()` 与 Session Expiry Interval |
+
+### 6.2 CONNACK Properties 完善 + Server Keep Alive（P1.4 / P1.6）
+
+**现状**：[MqttConnectHandler#connAckByReturnCode 第 172-183 行](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttConnectHandler.java#L172-L183) 仅设置 `returnCode` + `sessionPresent`，未下发任何 5.0 能力位。
+
+**改造点**：构建 `MqttConnAckProperties`：
+
+```java
+// MqttConnectHandler.java 新增私有方法
+private MqttConnAckProperties buildConnAckProperties(String clientId, String uniqueId) {
+    MqttServerConfig serverConfig = serverCreator.getServerConfig();
+    return new MqttConnAckProperties()
+        .setReceiveMaximum(serverConfig.getReceiveMaximum())     // P1.7
+        .setMaximumQos(MqttQoS.QOS2)                             // 服务端支持的最大 QoS
+        .setRetainAvailable(true)                                // 服务端支持保留消息
+        .setMaximumPacketSize(serverConfig.getMaxPacketSize())   // P3.3
+        .setAssignedClientIdentifier(StrUtil.isBlank(clientId) ? uniqueId : null) // P2.3
+        .setTopicAliasMaximum(serverConfig.getTopicAliasMax())   // P2.2
+        .setServerKeepAlive(serverConfig.getServerKeepAlive())   // P1.6
+        .setResponseInformation(responseInfo)                    // P2.9
+        .setWildcardSubscriptionAvailable(true)
+        .setSharedSubscriptionAvailable(true)                    // P3.5
+        .setSubscriptionIdentifierAvailable(true);               // P2.1
+}
+
+// connAckByReturnCode 改造
+private void connAckByReturnCode(String clientId, String uniqueId,
+                                  ChannelContext context, MqttConnectReasonCode returnCode) {
+    MqttConnAckMessage message = MqttConnAckMessage.builder()
+        .returnCode(returnCode)
+        .sessionPresent(false)
+        .properties(buildConnAckProperties(clientId, uniqueId).getProperties())   // 新增
+        .build();
+    Tio.send(context, message);
+    // ... 日志逻辑
+}
+```
+
+**Server Keep Alive**：[MqttConnectHandler#handle 第 123-129 行](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttConnectHandler.java#L123-L129) 已读取客户端 keepAlive 但未下发 Server Keep Alive 覆盖值。需：
+1. `MqttConnectVariableHeader.properties()` 读取 `SERVER_KEEP_ALIVE`（若存在，用它覆盖 `context.setHeartbeatTimeout`）
+2. CONNACK 中带 `serverKeepAliveSeconds` 让客户端知情
+3. 当前 `KEEP_ALIVE_UNIT = 2000L` 是个固定 ms 单位（不是 2 倍系数），Server Keep Alive 路径下需明确 `serverKeepAlive * 1000L` 还是 `serverKeepAlive * 2000L`，建议统一为 `* 1000L`，并加 javadoc 说明
+
+### 6.3 AUTH 报文 + 扩展认证（P2.7）
+
+**现状**：`MqttAuthBuilder` + `MqttAuthReasonCode` 已定义；[DefaultMqttServerProcessor#processDispatch](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/support/DefaultMqttServerProcessor.java#L86-L93) 当前在 `handlers.get(AUTH)` 时**找不到对应 handler**——外观层仅打 warn 日志后丢弃，所以 AUTH 报文到服务端实际是被静默忽略的。
+
+**改造点**（沿用 §1.2 的外观层 + Handler 模式）：
+1. 新建 [MqttAuthHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttAuthHandler.java) 实现 `IMqttMessageHandler`，`messageTypes()` 返回 `{MqttMessageType.AUTH}`
+2. `DefaultMqttServerProcessor.register(new MqttAuthHandler(serverCreator, executor, taskService))` 一行接入
+3. `MqttServerCreator` 增加**多轮扩展认证接口**（与现有 `IMqttServerAuthHandler` 的 `verifyAuthenticate(...)` 区分命名，建议叫 `IMqttServerAuthenticateHandler` 或 `IMqttExtAuthHandler`）：
+   ```java
+   public interface IMqttExtAuthHandler {
+       AuthPhase onAuthenticate(ChannelContext ctx, String authMethod, byte[] authData);
+       // AuthPhase { CONTINUE(回 AUTH), SUCCESS(回 CONNACK), FAILURE(回 DISCONNECT) }
+   }
+   ```
+4. 实现 SCRAM-SHA-256 作为参考实现（`DefaultMqttExtAuthHandler`）
+
+**风险**：状态机复杂度高，建议先用 PR 跑通空 AUTH 流程（收到 AUTH → 回 CONTINUE AUTH → 收到 AUTH → 回 SUCCESS），再叠加真实算法。
+
+### 6.4 Clean Start + Session Expiry（P3.1）
+
+**现状**：
+- [IMqttSessionManager#expire](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/session/IMqttSessionManager.java#L173) 接口签名已有，但未在 CONNACK 配合
+- [MqttConnectHandler#handle 第 130-139 行](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttConnectHandler.java#L130-L139) 仍有 `cleanSession` 的注释占位（未启用）
+
+**改造点**：
+1. `MqttConnectHandler` 读取 `cleanStart` + `sessionExpiryInterval`，写 `IMqttSessionManager.expire`
+2. CONNACK 返回 Session Present（基于 cleanStart + expiry）
+3. `TimerTaskService` 增加过期扫描，触发 `expire(clientId, interval)`
+4. 重连时若 expiry 未到，从 H2 / Redis 恢复 session + pending inflight
+5. QoS1/QoS2 未确认消息按原 session 状态重投
+
+**依赖**：与 `mqtt-server-cluster-storage.md` 的 V3 持久化强耦合。
+
+### 6.5 HTTP API 升级
+
+**现状**：[mica-mqtt-server-spring-boot-starter](file:///e:/codes/gitee/mica-mqtt/starter/mica-mqtt-server-spring-boot-starter) 与 [mica-mqtt-server-solon-plugin](file:///e:/codes/gitee/mica-mqtt/starter/mica-mqtt-server-solon-plugin) 的 HTTP API 对 5.0 properties 透传能力弱。
+
+**改造点**：所有 publish / subscribe 接口增加 `properties` JSON 参数（透传到 `MqttProperties`）。
+
+---
+
+## 7. 验收标准
+
+每个任务需满足：
+
+1. **功能验收**：
+   - 对应 5.0 协议规范章节的所有场景已覆盖
+   - 与 MQTT 3.x 客户端兼容性无回归
+2. **测试验收**：
+   - 单元测试覆盖率 ≥ 80%（核心逻辑）
+   - 集成测试通过（启动 broker + MQTTX / Paho 客户端实测）
+3. **文档验收**：
+   - JavaDoc 完整
+   - CHANGELOG.md 同步更新
+   - HTTP API 文档同步更新（`docs/http/http-api.md`）
+4. **示例验收**：
+   - `example/` 模块增加 demo
+   - 关键特性附 README 说明
+
+---
+
+## 8. 兼容性矩阵
+
+实施过程中需保持以下兼容性：
+
+| 场景 | 必须保持 |
+|---|---|
+| MQTT 3.1 / 3.1.1 客户端接入 | 完全兼容，所有 5.0 特性不能导致 3.x 客户端报错 |
+| mica-mqtt 旧版本客户端互通 | 完全兼容 |
+| EMQX / HiveMQ / VerneMQ 互通 | 主要 Reason Code 对齐 |
+| HTTP API | 旧接口签名不能破坏性变更，新功能用可选参数 |
+| Handler 注册 SPI | `DefaultMqttServerProcessor#register(IMqttMessageHandler)` 入口稳定，新增 Handler 只需 `register()` 一行 |
+
+---
+
+## 9. 风险评估
+
+| 风险 | 影响 | 应对 |
+|---|---|---|
+| 集群消息体积膨胀（特别是 Session Expiry 同步） | 集群带宽 | V3 持久化方案见 storage 文档，避免广播全部 session |
+| Topic Alias 状态同步 | 集群内路由错乱 | Topic Alias 不跨节点，集群消息不携带 alias |
+| AUTH 状态机复杂度 | 实现 bug | 先跑通空流程再叠加算法；引入状态机测试 |
+| 集群 Session Expiry 与单机不一致 | 接管错乱 | 严格按 `mqtt-server-cluster-storage.md` §4.1.3 协议实现 |
+| 现有 3.x 客户端被错误返回 5.0 ACK | 兼容性破坏 | `MqttEncoder` 已做条件编码，需在测试矩阵中加入 3.x 客户端验证 |
+| Handler 注册顺序导致覆盖 | 业务行为异常 | `DefaultMqttServerProcessor#register` 已加 warn 日志；CI 中校验关键 handler 不被替换 |
+
+---
+
+## 10. 版本与状态
+
+| 文档 | 版本 | 状态 | 更新日期 |
+|---|---|---|---|
+| **mqtt5-features.md** | v2.1 | P1/P2 部分能力已落地 | 2026-07-07 |
+
+### v2.1 变更摘要（相对 v2.0）
+
+- **标记已完成**：P1.1 PUBACK/PUBREC/PUBREL/PUBCOMP Reason Code 基础链路、P1.2 DISCONNECT Reason Code + Properties（双向）、P1.3 SUBACK / UNSUBACK Reason Code、P1.6 Server Keep Alive、P2.3 Assigned Client Identifier、P2.4 Request Problem Information。
+- **标记部分完成**：P1.4 CONNACK Properties 基础能力位已下发，但 Receive Maximum / Maximum Packet Size 等运行时语义未完成，仍按 🚧 跟踪。
+- **剩余下次处理**：P1.5 Retain As Published / Retain Handling、P1.7 Receive Maximum、P1.8 Will Delay Interval，以及 P2/P3 中 Topic Alias、Subscription Identifier、AUTH、Clean Start / Session Expiry、集群同步等。
+
+### v2.0 变更摘要（相对 v1.0）
+
+- **新增 §1.2 服务端"按消息类型分发"架构**：介绍重构后的 `DefaultMqttServerProcessor`（外观层）+ `IMqttMessageHandler` 接口 + 10 个具体 Handler 清单（含行号）
+- **§3.2 / §6.1 中所有源码路径已更新**：从原 `DefaultMqttServerProcessor#processXxx` 改为 `MqttXxxHandler.handle`
+- **新增 §6.1 末"逐 Handler 影响"表格**：明确每个 Handler 的改造前后差异
+- **§6.3 AUTH 改造点完全重写**：原 v1.0 "在 `MqttServerAioHandler.default` 加 case AUTH" 已不准确（重构后没有 default 分支），现改为"新建 `MqttAuthHandler` + `DefaultMqttServerProcessor.register`"
+- **§6.4 引用 `MqttConnectHandler#handle` 注释占位的行号**：从原 `第 153-162 行` 改为 [第 130-139 行](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttConnectHandler.java#L130-L139)
+- **新增 §8 / §9 末"Handler 注册 SPI"兼容性条目 / 风险条目**：与重构后的外观层联动
+- **新增文末"Handler 一览"导航区**：10 个 Handler 一键跳转
+
+### v1.0 变更摘要
+
+- 初版：梳理 MQTT 5.0 协议特性全景，按 mica-mqtt 各模块对照现状
+- 列出 4 个待实现矩阵 + 24 个具体待实现特性
+- 按 P1（1-2 周）/ P2（2-3 周）/ P3（2-3 周+）三梯队排期
+- 设计决策章节给出 Reason Code、Receive Maximum、AUTH、Clean Start、HTTP API 5 个核心改造方案
+
+---
+
+## 11. 反馈
+
+- 发现协议兼容 bug：提交 issue 关联具体特性编号（如 "特性 1 PUBACK Reason Code"）
+- 协议规范疑问：参考 [OASIS MQTT v5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html)
+- 设计讨论：在 PR 中标记 `@L.cm`（dreamlu）review
+- 新增 MQTT 5.0 Handler：参考 §1.2 与 §6.3 中 `MqttAuthHandler` 的接入方式
+  1. 实现 `IMqttMessageHandler`，`messageTypes()` 声明处理的报文类型
+  2. `extends AbstractMqttMessageHandler` 复用 `serverCreator` / `executor` / `taskService` 注入
+  3. `handle(context, MqttMessage)` 中 `instanceof` 拆箱成具体子类
+  4. 在 `DefaultMqttServerProcessor` 构造器中 `register(new XxxHandler(...))` 一行接入
+
+---
+
+**相关源码导航**：
+
+- 编解码：[mica-mqtt-codec](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-codec)
+- 服务端：[mica-mqtt-server](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server)
+- 客户端：[mica-mqtt-client](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-client)
+- 集群：[mica-mqtt-broker](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-broker)
+- 启动器：[starter](file:///e:/codes/gitee/mica-mqtt/starter)
+
+**Handler 一览**（`mica-mqtt-server/.../core/server/handler/`）：
+
+- [MqttConnectHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttConnectHandler.java)
+- [MqttPublishHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPublishHandler.java)
+- [MqttPubAckHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubAckHandler.java)
+- [MqttPubRecHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubRecHandler.java)
+- [MqttPubRelHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubRelHandler.java)
+- [MqttPubCompHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPubCompHandler.java)
+- [MqttSubscribeHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttSubscribeHandler.java)
+- [MqttUnSubscribeHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttUnSubscribeHandler.java)
+- [MqttPingReqHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttPingReqHandler.java)
+- [MqttDisConnectHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/MqttDisConnectHandler.java)
+- [IMqttMessageHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/IMqttMessageHandler.java)
+- [AbstractMqttMessageHandler](file:///e:/codes/gitee/mica-mqtt/mica-mqtt-server/src/main/java/org/dromara/mica/mqtt/core/server/handler/AbstractMqttMessageHandler.java)

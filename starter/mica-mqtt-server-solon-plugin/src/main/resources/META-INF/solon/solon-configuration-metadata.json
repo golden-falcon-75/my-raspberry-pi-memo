@@ -1,0 +1,419 @@
+{
+  "properties": [
+    {
+      "name": "mqtt.server.auth.enable",
+      "type": "java.lang.Boolean",
+      "description": "是否启用，默认：关闭",
+      "defaultValue": "false"
+    },
+    {
+      "name": "mqtt.server.auth.password",
+      "type": "java.lang.String",
+      "description": "http Basic 认证密码"
+    },
+    {
+      "name": "mqtt.server.auth.username",
+      "type": "java.lang.String",
+      "description": "http Basic 认证账号"
+    },
+    {
+      "name": "mqtt.server.debug",
+      "type": "java.lang.Boolean",
+      "description": "debug",
+      "defaultValue": "false"
+    },
+    {
+      "name": "mqtt.server.enabled",
+      "type": "java.lang.Boolean",
+      "description": "是否启用，默认：启用",
+      "defaultValue": "true"
+    },
+    {
+      "name": "mqtt.server.shutdown-timeout-sec",
+      "type": "java.lang.Integer",
+      "description": "mqtt 工作线程池关闭等待超时时间，单位：秒，默认：6000（约 100 分钟，沿用 mica-net 默认值，2.6.8 开始支持）。该值仅控制 awaitTermination 的阻塞时长，超时不会强制中断线程；服务端 stop 时会按连接逐个触发 IMqttConnectStatusListener.onDisconnect，这些任务由 groupExecutor（默认 8~16 线程）串行处理，超时后这些任务仍会继续执行直到自然结束。请同步将部署环境终止宽限期（如 k8s terminationGracePeriodSeconds）调到不小于此值，否则进程会被 SIGKILL 强杀。",
+      "defaultValue": 6000
+    },
+    {
+      "name": "mqtt.server.heartbeat-timeout",
+      "type": "java.lang.Long",
+      "description": "心跳超时时间(单位: 毫秒 默认: 1000 * 120)，如果用户不希望框架层面做心跳相关工作，请把此值设为0或负数"
+    },
+    {
+      "name": "mqtt.server.http-listener.auth.enable",
+      "type": "java.lang.Boolean",
+      "description": "是否启用 http api 认证，默认：关闭（2.6.10 开始支持）",
+      "defaultValue": "false"
+    },
+    {
+      "name": "mqtt.server.http-listener.auth.header-name",
+      "type": "java.lang.String",
+      "description": "token 所在的请求头，默认：authorization（2.6.10 开始支持）",
+      "defaultValue": "authorization"
+    },
+    {
+      "name": "mqtt.server.http-listener.auth.password",
+      "type": "java.lang.String",
+      "description": "scheme = Basic 时使用的密码（2.6.10 开始支持）"
+    },
+    {
+      "name": "mqtt.server.http-listener.auth.scheme",
+      "type": "java.lang.String",
+      "description": "认证 scheme: Basic / Bearer / 自定义，默认：Basic（2.6.10 开始支持）",
+      "defaultValue": "Basic"
+    },
+    {
+      "name": "mqtt.server.http-listener.auth.username",
+      "type": "java.lang.String",
+      "description": "scheme = Basic 时使用的账号（2.6.10 开始支持）"
+    },
+    {
+      "name": "mqtt.server.http-listener.basic-auth.enable",
+      "type": "java.lang.Boolean",
+      "description": "是否启用，默认：关闭",
+      "defaultValue": "false",
+      "deprecation": {
+        "replacement": "mqtt.server.http-listener.auth.enable",
+        "reason": "2.6.10 标记为 @Deprecated,将在后续版本移除,请改用 mqtt.server.http-listener.auth.*"
+      }
+    },
+    {
+      "name": "mqtt.server.http-listener.basic-auth.password",
+      "type": "java.lang.String",
+      "description": "http Basic 认证密码",
+      "deprecation": {
+        "replacement": "mqtt.server.http-listener.auth.password",
+        "reason": "2.6.10 标记为 @Deprecated,将在后续版本移除,请改用 mqtt.server.http-listener.auth.*"
+      }
+    },
+    {
+      "name": "mqtt.server.http-listener.basic-auth.username",
+      "type": "java.lang.String",
+      "description": "http Basic 认证账号",
+      "deprecation": {
+        "replacement": "mqtt.server.http-listener.auth.username",
+        "reason": "2.6.10 标记为 @Deprecated,将在后续版本移除,请改用 mqtt.server.http-listener.auth.*"
+      }
+    },
+    {
+      "name": "mqtt.server.http-listener.enable",
+      "type": "java.lang.Boolean",
+      "description": "是否启用，默认：关闭",
+      "defaultValue": "false"
+    },
+    {
+      "name": "mqtt.server.http-listener.ip",
+      "type": "java.lang.String",
+      "description": "服务端 ip"
+    },
+    {
+      "name": "mqtt.server.http-listener.mcp.enable",
+      "type": "java.lang.Boolean",
+      "description": "是否启用，默认：关闭",
+      "defaultValue": "false"
+    },
+    {
+      "name": "mqtt.server.http-listener.mcp.endpoint",
+      "type": "java.lang.String",
+      "description": "mcp http stream 端点"
+    },
+    {
+      "name": "mqtt.server.http-listener.mcp.sse-endpoint",
+      "type": "java.lang.String",
+      "description": "mcp sse 端点"
+    },
+    {
+      "name": "mqtt.server.http-listener.mcp.sse-message-endpoint",
+      "type": "java.lang.String",
+      "description": "mcp sse message 端点"
+    },
+    {
+      "name": "mqtt.server.http-listener.port",
+      "type": "java.lang.Integer",
+      "description": "端口"
+    },
+    {
+      "name": "mqtt.server.http-listener.ssl.client-auth",
+      "type": "net.dreamlu.mica.net.core.ssl.ClientAuth",
+      "description": "认证类型"
+    },
+    {
+      "name": "mqtt.server.http-listener.ssl.enable",
+      "type": "java.lang.Boolean",
+      "description": "是否启用，默认：关闭",
+      "defaultValue": "false"
+    },
+    {
+      "name": "mqtt.server.http-listener.ssl.keystore-pass",
+      "type": "java.lang.String",
+      "description": "keystore 密码"
+    },
+    {
+      "name": "mqtt.server.http-listener.ssl.keystore-path",
+      "type": "java.lang.String",
+      "description": "keystore 证书路径"
+    },
+    {
+      "name": "mqtt.server.http-listener.ssl.truststore-pass",
+      "type": "java.lang.String",
+      "description": "truststore 密码"
+    },
+    {
+      "name": "mqtt.server.http-listener.ssl.truststore-path",
+      "type": "java.lang.String",
+      "description": "truststore 证书路径"
+    },
+    {
+      "name": "mqtt.server.http-listener.ssl.protocols",
+      "type": "java.lang.String[]",
+      "description": "启用的 TLS 协议，为空时使用 JDK 默认配置（2.6.9 开始支持）"
+    },
+    {
+      "name": "mqtt.server.http-listener.ssl.cipher-suites",
+      "type": "java.lang.String[]",
+      "description": "启用的密码套件，为空时使用 JDK 默认配置（2.6.9 开始支持）"
+    },
+    {
+      "name": "mqtt.server.http-listener.ssl.use-cipher-suites-order",
+      "type": "java.lang.Boolean",
+      "description": "是否优先使用服务端密码套件顺序（2.6.9 开始支持）"
+    },
+    {
+      "name": "mqtt.server.keepalive-backoff",
+      "type": "java.lang.Float",
+      "description": "MQTT 客户端 keepalive 系数，连接超时缺省为连接设置的 keepalive * keepaliveBackoff * 2，默认：0.75 <p> 如果读者想对该值做一些调整，可以在此进行配置。比如设置为 0.75，则变为 keepalive * 1.5。但是该值不得小于 0.5，否则将小于 keepalive 设定的时间。"
+    },
+    {
+      "name": "mqtt.server.max-bytes-in-message",
+      "type": "java.lang.String",
+      "description": "消息解析最大 bytes 长度，默认：10M"
+    },
+    {
+      "name": "mqtt.server.max-client-id-length",
+      "type": "java.lang.Integer",
+      "description": "mqtt 3.1 会校验此参数为 23，为了减少问题设置成了 64"
+    },
+    {
+      "name": "mqtt.server.mqtt-listener.enable",
+      "type": "java.lang.Boolean",
+      "description": "是否启用，默认：关闭",
+      "defaultValue": "false"
+    },
+    {
+      "name": "mqtt.server.mqtt-listener.ip",
+      "type": "java.lang.String",
+      "description": "服务端 ip"
+    },
+    {
+      "name": "mqtt.server.mqtt-listener.port",
+      "type": "java.lang.Integer",
+      "description": "端口"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.enable",
+      "type": "java.lang.Boolean",
+      "description": "是否启用，默认：关闭",
+      "defaultValue": "false"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.ip",
+      "type": "java.lang.String",
+      "description": "服务端 ip"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.port",
+      "type": "java.lang.Integer",
+      "description": "端口"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.ssl.client-auth",
+      "type": "net.dreamlu.mica.net.core.ssl.ClientAuth",
+      "description": "认证类型"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.ssl.keystore-pass",
+      "type": "java.lang.String",
+      "description": "keystore 密码"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.ssl.keystore-path",
+      "type": "java.lang.String",
+      "description": "keystore 证书路径"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.ssl.truststore-pass",
+      "type": "java.lang.String",
+      "description": "truststore 密码"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.ssl.truststore-path",
+      "type": "java.lang.String",
+      "description": "truststore 证书路径"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.ssl.protocols",
+      "type": "java.lang.String[]",
+      "description": "启用的 TLS 协议，为空时使用 JDK 默认配置（2.6.9 开始支持）"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.ssl.cipher-suites",
+      "type": "java.lang.String[]",
+      "description": "启用的密码套件，为空时使用 JDK 默认配置（2.6.9 开始支持）"
+    },
+    {
+      "name": "mqtt.server.mqtt-ssl-listener.ssl.use-cipher-suites-order",
+      "type": "java.lang.Boolean",
+      "description": "是否优先使用服务端密码套件顺序（2.6.9 开始支持）"
+    },
+    {
+      "name": "mqtt.server.properties.maximum-packet-size",
+      "type": "java.lang.Integer",
+      "description": "Maximum Packet Size，服务端可处理的最大报文大小（字节）",
+      "defaultValue": 268435456
+    },
+    {
+      "name": "mqtt.server.properties.maximum-qos",
+      "type": "java.lang.Integer",
+      "description": "Maximum QoS，服务端支持的最大 QoS",
+      "defaultValue": 2
+    },
+    {
+      "name": "mqtt.server.properties.receive-maximum",
+      "type": "java.lang.Integer",
+      "description": "Receive Maximum，服务端允许客户端同时处理的 QoS1/QoS2 未确认报文上限",
+      "defaultValue": 65535
+    },
+    {
+      "name": "mqtt.server.properties.retain-available",
+      "type": "java.lang.Boolean",
+      "description": "Retain Available，服务端是否支持保留消息",
+      "defaultValue": true
+    },
+    {
+      "name": "mqtt.server.properties.server-keep-alive",
+      "type": "java.lang.Integer",
+      "description": "Server Keep Alive，服务端接管心跳（秒），0 表示不接管",
+      "defaultValue": 0
+    },
+    {
+      "name": "mqtt.server.properties.shared-subscription-available",
+      "type": "java.lang.Boolean",
+      "description": "Shared Subscription Available，服务端是否支持共享订阅",
+      "defaultValue": true
+    },
+    {
+      "name": "mqtt.server.properties.subscription-identifier-available",
+      "type": "java.lang.Boolean",
+      "description": "Subscription Identifier Available，服务端是否支持订阅标识符",
+      "defaultValue": false
+    },
+    {
+      "name": "mqtt.server.properties.topic-alias-maximum",
+      "type": "java.lang.Integer",
+      "description": "Topic Alias Maximum，服务端支持的最大主题别名数（0 表示不启用）",
+      "defaultValue": 0
+    },
+    {
+      "name": "mqtt.server.properties.wildcard-subscription-available",
+      "type": "java.lang.Boolean",
+      "description": "Wildcard Subscription Available，服务端是否支持通配符订阅",
+      "defaultValue": true
+    },
+    {
+      "name": "mqtt.server.name",
+      "type": "java.lang.String",
+      "description": "名称"
+    },
+    {
+      "name": "mqtt.server.node-name",
+      "type": "java.lang.String",
+      "description": "节点名称，用于处理集群"
+    },
+    {
+      "name": "mqtt.server.proxy-protocol-on",
+      "type": "java.lang.Boolean",
+      "description": "开启代理协议，支持 nginx proxy_protocol    on;",
+      "defaultValue": "false"
+    },
+    {
+      "name": "mqtt.server.read-buffer-size",
+      "type": "java.lang.String",
+      "description": "接收数据的 buffer size，默认：8k"
+    },
+    {
+      "name": "mqtt.server.stat-enable",
+      "type": "java.lang.Boolean",
+      "description": "是否开启监控，不开启可节省内存，默认：true"
+    },
+    {
+      "name": "mqtt.server.ws-listener.enable",
+      "type": "java.lang.Boolean",
+      "description": "是否启用，默认：关闭"
+    },
+    {
+      "name": "mqtt.server.ws-listener.ip",
+      "type": "java.lang.String",
+      "description": "服务端 ip"
+    },
+    {
+      "name": "mqtt.server.ws-listener.port",
+      "type": "java.lang.Integer",
+      "description": "端口"
+    },
+    {
+      "name": "mqtt.server.wss-listener.enable",
+      "type": "java.lang.Boolean",
+      "description": "是否启用，默认：关闭"
+    },
+    {
+      "name": "mqtt.server.wss-listener.ip",
+      "type": "java.lang.String",
+      "description": "服务端 ip"
+    },
+    {
+      "name": "mqtt.server.wss-listener.port",
+      "type": "java.lang.Integer",
+      "description": "端口"
+    },
+    {
+      "name": "mqtt.server.wss-listener.ssl.client-auth",
+      "type": "net.dreamlu.mica.net.core.ssl.ClientAuth",
+      "description": "认证类型"
+    },
+    {
+      "name": "mqtt.server.wss-listener.ssl.keystore-pass",
+      "type": "java.lang.String",
+      "description": "keystore 密码"
+    },
+    {
+      "name": "mqtt.server.wss-listener.ssl.keystore-path",
+      "type": "java.lang.String",
+      "description": "keystore 证书路径"
+    },
+    {
+      "name": "mqtt.server.wss-listener.ssl.truststore-pass",
+      "type": "java.lang.String",
+      "description": "truststore 密码"
+    },
+    {
+      "name": "mqtt.server.wss-listener.ssl.truststore-path",
+      "type": "java.lang.String",
+      "description": "truststore 证书路径"
+    },
+    {
+      "name": "mqtt.server.wss-listener.ssl.protocols",
+      "type": "java.lang.String[]",
+      "description": "启用的 TLS 协议，为空时使用 JDK 默认配置（2.6.9 开始支持）"
+    },
+    {
+      "name": "mqtt.server.wss-listener.ssl.cipher-suites",
+      "type": "java.lang.String[]",
+      "description": "启用的密码套件，为空时使用 JDK 默认配置（2.6.9 开始支持）"
+    },
+    {
+      "name": "mqtt.server.wss-listener.ssl.use-cipher-suites-order",
+      "type": "java.lang.Boolean",
+      "description": "是否优先使用服务端密码套件顺序（2.6.9 开始支持）"
+    }
+  ]
+}

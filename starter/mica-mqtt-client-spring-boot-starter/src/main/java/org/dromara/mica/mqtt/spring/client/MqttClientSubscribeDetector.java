@@ -1,0 +1,152 @@
+/*
+ * Copyright (c) 2019-2029, Dreamlu 卢春梦 (596392912@qq.com & dreamlu.net).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.dromara.mica.mqtt.spring.client;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.dromara.mica.mqtt.core.annotation.MqttClientSubscribe;
+import org.dromara.mica.mqtt.core.client.IMqttClientMessageListener;
+import org.dromara.mica.mqtt.core.client.IMqttClientSession;
+import org.dromara.mica.mqtt.core.deserialize.MqttDeserializer;
+import org.dromara.mica.mqtt.core.util.TopicUtil;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.BeansException;
+import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.context.ApplicationContext;
+import org.springframework.core.annotation.AnnotationUtils;
+import org.springframework.core.env.Environment;
+import org.springframework.util.ClassUtils;
+import org.springframework.util.ReflectionUtils;
+
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
+
+/**
+ * MqttClient 订阅监听器
+ *
+ * @author L.cm
+ * @author ChangJin Wei(魏昌进)
+ */
+@Slf4j
+@RequiredArgsConstructor
+public class MqttClientSubscribeDetector implements BeanPostProcessor {
+	private final ApplicationContext applicationContext;
+
+	@Override
+	public Object postProcessAfterInitialization(Object bean, String beanName) throws BeansException {
+		Class<?> userClass = ClassUtils.getUserClass(bean);
+		if (bean instanceof IMqttClientMessageListener) {
+			// 1. 查找类上的 MqttClientSubscribe 注解
+			processClassLevelSubscription(userClass,  bean);
+		} else {
+			// 2. 查找方法上的 MqttClientSubscribe 注解
+			processMethodLevelSubscriptions(userClass, bean);
+		}
+		return bean;
+	}
+
+	/**
+	 * 处理类上的 @MqttClientSubscribe 注解。
+	 * 为实现了 IMqttClientMessageListener 接口的类自动注册 MQTT 订阅。
+	 */
+	protected void processClassLevelSubscription(Class<?> userClass, Object bean) {
+		MqttClientSubscribe subscribe = AnnotationUtils.findAnnotation(userClass, MqttClientSubscribe.class);
+		if (subscribe != null && subscribe.enabled()) {
+			IMqttClientSession clientSession = getMqttClientSession(subscribe.clientTemplateBean());
+			String[] topicFilters = getTopicFilters(subscribe.value());
+			clientSession.addSubscriptionList(topicFilters, subscribe.qos(), (IMqttClientMessageListener) bean);
+		}
+	}
+
+	/**
+	 * 处理方法上的 @MqttClientSubscribe 注解。
+	 * 为符合签名的方法自动注册 MQTT 订阅监听器。
+	 */
+	protected void processMethodLevelSubscriptions(Class<?> userClass, Object bean) {
+		ReflectionUtils.doWithMethods(userClass, method -> {
+			MqttClientSubscribe subscribe = AnnotationUtils.findAnnotation(method, MqttClientSubscribe.class);
+			if (subscribe != null && subscribe.enabled()) {
+				// 1. 校验必须为 public 和非 static 的方法
+				int modifiers = method.getModifiers();
+				if (Modifier.isStatic(modifiers)) {
+					throw new IllegalArgumentException("@MqttClientSubscribe on method " + method + " must not static.");
+				}
+				if (!Modifier.isPublic(modifiers)) {
+					throw new IllegalArgumentException("@MqttClientSubscribe on method " + method + " must public.");
+				}
+				// 2. 校验 method 入参数支持 2 ~ 3 个
+				int paramCount = method.getParameterCount();
+				if (paramCount < 2 || paramCount > 3) {
+					throw new IllegalArgumentException("@MqttClientSubscribe on method " + method + " parameter count must 2 ~ 3.");
+				}
+				// 3. 订阅存储，保存后，连接成功后会自动订阅
+				IMqttClientSession clientSession = getMqttClientSession(subscribe.clientTemplateBean());
+				// 4. 订阅的 topic 转换
+				String[] topicTemplates = subscribe.value();
+				String[] topicFilters = getTopicFilters(topicTemplates);
+				// 5. 自定义的反序列化，支持 Spring bean 或者 无参构造器初始化
+				Class<? extends MqttDeserializer> deserialized = subscribe.deserialize();
+				@SuppressWarnings("unchecked")
+				MqttDeserializer deserializer = getMqttDeserializer((Class<MqttDeserializer>) deserialized);
+				// 6. 构造监听器
+				MqttClientSubscribeListener listener = new MqttClientSubscribeListener(bean, method, topicTemplates, topicFilters, deserializer);
+				// 7. mqtt 订阅
+				clientSession.addSubscriptionList(topicFilters, subscribe.qos(), listener);
+			}
+		}, ReflectionUtils.USER_DECLARED_METHODS);
+	}
+
+	/**
+	 * 读取 IMqttClientSession
+	 *
+	 * @param beanName           beanName
+	 * @return IMqttClientSession
+	 */
+	protected IMqttClientSession getMqttClientSession(String beanName) {
+		// 添加对占位符的支持：gitee #ID7PF6 https://gitee.com/dromara/mica-mqtt/issues/ID7PF6
+		String resolvedBeanName = applicationContext.getEnvironment().resolvePlaceholders(beanName);
+		return applicationContext.getBean(resolvedBeanName, MqttClientTemplate.class).getClientCreator().getClientSession();
+	}
+
+	/**
+	 * 获取解码器
+	 *
+	 * @param deserializerType deserializerType
+	 * @return 解码器
+	 */
+	protected MqttDeserializer getMqttDeserializer(Class<MqttDeserializer> deserializerType) {
+		return applicationContext.getBeanProvider(deserializerType)
+			.getIfAvailable(() -> BeanUtils.instantiateClass(deserializerType));
+	}
+
+	/**
+	 * 转换 topic filter
+	 *
+	 * @param topicTemplates 订阅含有变量的 topicTemplate
+	 * @return topic filter
+	 */
+	protected String[] getTopicFilters(String[] topicTemplates) {
+		// 1. 替换 Spring boot env 变量
+		// 2. 替换订阅中的其他变量
+		Environment environment = applicationContext.getEnvironment();
+		return Arrays.stream(topicTemplates)
+			.map(environment::resolvePlaceholders)
+			.map(TopicUtil::getTopicFilter)
+			.toArray(String[]::new);
+	}
+
+}
