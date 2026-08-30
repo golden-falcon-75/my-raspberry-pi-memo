@@ -59,3 +59,5 @@ final class MqttPendingUnSubscription {
 		return Objects.hash(topics);
 	}
 }
+
+// 7b5ac3

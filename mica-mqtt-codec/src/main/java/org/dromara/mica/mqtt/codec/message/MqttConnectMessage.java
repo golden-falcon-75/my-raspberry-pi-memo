@@ -59,3 +59,5 @@ public final class MqttConnectMessage extends MqttMessage {
 		return new MqttConnectBuilder();
 	}
 }
+
+// 2d1813
