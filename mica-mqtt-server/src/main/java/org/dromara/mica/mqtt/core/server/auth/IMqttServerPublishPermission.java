@@ -61,3 +61,5 @@ public interface IMqttServerPublishPermission {
 	boolean hasPermission(ChannelContext context, String clientId, String topic, MqttQoS qoS, boolean isRetain);
 
 }
+
+// 8bbfa6

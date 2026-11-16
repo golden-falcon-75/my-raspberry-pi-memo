@@ -37,3 +37,5 @@ public interface MqttServerProcessor {
 	void processDispatch(MqttMessageType type, ChannelContext context, MqttMessage message);
 
 }
+
+// e2a448

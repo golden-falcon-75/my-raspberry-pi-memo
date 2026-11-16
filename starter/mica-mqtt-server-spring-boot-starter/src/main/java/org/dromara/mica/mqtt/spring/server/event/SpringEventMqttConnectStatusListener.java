@@ -64,3 +64,5 @@ public class SpringEventMqttConnectStatusListener implements IMqttConnectStatusL
 	}
 
 }
+
+// 05d0ec

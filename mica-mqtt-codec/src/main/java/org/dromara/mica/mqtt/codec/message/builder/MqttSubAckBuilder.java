@@ -104,3 +104,5 @@ public final class MqttSubAckBuilder {
 		return new MqttSubAckMessage(mqttFixedHeader, mqttSubAckVariableHeader, subAckPayload);
 	}
 }
+
+// 45946b

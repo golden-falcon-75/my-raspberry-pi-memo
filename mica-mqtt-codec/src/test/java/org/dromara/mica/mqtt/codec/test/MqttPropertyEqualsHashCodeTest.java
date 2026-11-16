@@ -42,3 +42,5 @@ class MqttPropertyEqualsHashCodeTest {
 		assertNotEquals("x", map.get(new StringProperty(MqttPropertyType.REASON_STRING, "y")));
 	}
 }
+
+// fcc315

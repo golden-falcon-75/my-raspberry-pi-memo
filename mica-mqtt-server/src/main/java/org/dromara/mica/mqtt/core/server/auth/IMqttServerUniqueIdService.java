@@ -37,3 +37,5 @@ public interface IMqttServerUniqueIdService {
 	String getUniqueId(ChannelContext context, String clientId, String userName, String password);
 
 }
+
+// ccb85a

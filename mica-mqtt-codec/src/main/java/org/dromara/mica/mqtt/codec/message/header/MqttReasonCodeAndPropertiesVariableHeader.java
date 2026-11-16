@@ -51,3 +51,5 @@ public final class MqttReasonCodeAndPropertiesVariableHeader {
 			']';
 	}
 }
+
+// 6c2566

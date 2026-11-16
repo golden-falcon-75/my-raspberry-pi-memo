@@ -315,3 +315,5 @@ public class ClientInfo implements Serializable {
 			'}';
 	}
 }
+
+// 1cf02b

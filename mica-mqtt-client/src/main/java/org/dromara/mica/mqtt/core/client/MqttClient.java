@@ -687,3 +687,5 @@ public final class MqttClient implements IMqttClient {
 		return this;
 	}
 }
+
+// 103f7e

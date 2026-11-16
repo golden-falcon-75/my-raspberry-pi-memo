@@ -32,3 +32,5 @@ public final class StringProperty extends MqttProperty<String> {
 	}
 
 }
+
+// 99e1d9

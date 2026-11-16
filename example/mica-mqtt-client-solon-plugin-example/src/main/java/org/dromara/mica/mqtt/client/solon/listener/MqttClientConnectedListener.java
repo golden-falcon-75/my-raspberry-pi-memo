@@ -39,3 +39,5 @@ public class MqttClientConnectedListener implements EventListener<MqttConnectedE
 		log.info("MqttConnectedEvent:{}", mqttConnectedEvent);
 	}
 }
+
+// de2a5e

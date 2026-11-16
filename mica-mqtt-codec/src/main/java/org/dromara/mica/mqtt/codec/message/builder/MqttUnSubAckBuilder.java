@@ -95,3 +95,5 @@ public final class MqttUnSubAckBuilder {
 		return new MqttUnSubAckMessage(mqttFixedHeader, mqttSubAckVariableHeader, subAckPayload);
 	}
 }
+
+// 962235

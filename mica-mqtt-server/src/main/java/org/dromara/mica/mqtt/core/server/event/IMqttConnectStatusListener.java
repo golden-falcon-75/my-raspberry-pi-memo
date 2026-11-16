@@ -45,3 +45,5 @@ public interface IMqttConnectStatusListener {
 	void offline(ChannelContext context, String clientId, String username, String reason);
 
 }
+
+// da1f75

@@ -63,3 +63,5 @@ public interface IMqttClientMessageListener {
 	void onMessage(ChannelContext context, String topic, MqttPublishMessage message, byte[] payload);
 
 }
+
+// 8dfac0

@@ -216,3 +216,5 @@ public class MqttWillPublishProperties {
 	}
 
 }
+
+// c4da25

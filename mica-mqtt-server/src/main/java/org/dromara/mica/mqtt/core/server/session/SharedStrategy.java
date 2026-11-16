@@ -41,3 +41,5 @@ public enum SharedStrategy {
 	hash;
 
 }
+
+// 0c8407

@@ -54,3 +54,5 @@ public class MqttClientOnlineEvent implements Serializable {
 	private long ts;
 
 }
+
+// 8c8d57

@@ -40,3 +40,5 @@ public class MqttConnectStatusListener2 implements IMqttConnectStatusListener {
 		log.info("Mqtt clientId:{} username:{} offline reason:{}.", clientId, username, reason);
 	}
 }
+
+// 6b4b24

@@ -38,3 +38,5 @@ public class TestBean {
 			'}';
 	}
 }
+
+// d4be5a

@@ -30,3 +30,5 @@ public class ClientTest implements EventListener<AppLoadEndEvent> {
 		client.publish("mica", "hello".getBytes(StandardCharsets.UTF_8));
 	}
 }
+
+// 6f4240

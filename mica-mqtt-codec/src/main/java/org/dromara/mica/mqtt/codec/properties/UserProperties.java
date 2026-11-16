@@ -68,3 +68,5 @@ public final class UserProperties extends MqttProperty<List<StringPair>> {
 		return builder.toString();
 	}
 }
+
+// 3bb0f9

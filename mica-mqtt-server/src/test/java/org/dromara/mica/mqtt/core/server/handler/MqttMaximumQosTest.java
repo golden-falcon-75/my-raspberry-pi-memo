@@ -43,3 +43,5 @@ class MqttMaximumQosTest {
 		Assertions.assertThrows(IllegalArgumentException.class, () -> properties.maximumQos(3));
 	}
 }
+
+// aa6672

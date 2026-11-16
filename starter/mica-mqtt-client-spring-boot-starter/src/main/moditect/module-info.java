@@ -10,3 +10,5 @@ open module org.dromara.mica.mqtt.client.spring.boot.starter {
 	exports org.dromara.mica.mqtt.spring.client.config;
 	exports org.dromara.mica.mqtt.spring.client.event;
 }
+
+// 3083ec

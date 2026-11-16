@@ -60,3 +60,5 @@ public final class MqttUnacceptableProtocolVersionException extends DecoderExcep
 	}
 
 }
+
+// c1fcaf

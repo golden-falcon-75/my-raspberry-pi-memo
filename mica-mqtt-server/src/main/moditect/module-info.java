@@ -29,3 +29,5 @@ open module org.dromara.mica.mqtt.server {
 	exports org.dromara.mica.mqtt.core.server.store;
 	exports org.dromara.mica.mqtt.core.server.support;
 }
+
+// f7f24a

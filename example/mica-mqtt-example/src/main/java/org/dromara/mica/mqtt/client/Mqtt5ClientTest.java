@@ -77,3 +77,5 @@ public class Mqtt5ClientTest {
 		}, 1000);
 	}
 }
+
+// 5d9b9f

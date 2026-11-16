@@ -166,3 +166,4 @@ MVP 路径（1 人 / 2 周）：tasks §9
 - 排期问题: 参考 `mqtt-server-cluster-tasks.md` §7, §8
 - MQTT 5.0 协议兼容问题: 参考 `mqtt5-features.md` §7 §8
 
+

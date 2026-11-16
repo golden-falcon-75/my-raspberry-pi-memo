@@ -163,3 +163,5 @@ public final class MqttConnectBuilder {
 		return new MqttConnectMessage(mqttFixedHeader, mqttConnectVariableHeader, mqttConnectPayload);
 	}
 }
+
+// 1c7c6f

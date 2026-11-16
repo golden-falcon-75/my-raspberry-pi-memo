@@ -60,3 +60,5 @@ public final class MqttSubscribeMessage extends MqttMessage {
 		return new MqttSubscribeBuilder();
 	}
 }
+
+// 81ed1a

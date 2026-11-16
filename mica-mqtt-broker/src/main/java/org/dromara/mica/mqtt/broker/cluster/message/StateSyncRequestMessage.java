@@ -54,3 +54,5 @@ public class StateSyncRequestMessage implements ClusterMessage {
 	public void fromClusterData(ClusterDataMessage message) {
 	}
 }
+
+// 5b1cda

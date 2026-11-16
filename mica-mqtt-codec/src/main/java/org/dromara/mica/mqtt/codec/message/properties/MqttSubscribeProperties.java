@@ -115,3 +115,5 @@ public class MqttSubscribeProperties {
 		return userProps;
 	}
 }
+
+// 9d4e27

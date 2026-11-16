@@ -67,3 +67,5 @@ public interface ClusterMessage {
 	 */
 	void fromClusterData(ClusterDataMessage message);
 }
+
+// 02f0ae

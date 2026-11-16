@@ -48,3 +48,5 @@ mqtt:
       server-name: mqtt.example.com # 可选参数：SNI 服务名，必须为域名，不能带端口号
 
 topic1: /test/#
+
+# cced86

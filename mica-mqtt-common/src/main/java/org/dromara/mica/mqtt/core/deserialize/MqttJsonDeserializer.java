@@ -34,3 +34,5 @@ public class MqttJsonDeserializer implements MqttDeserializer {
 		return JsonUtil.readValue(bytes, type);
 	}
 }
+
+// eafa62

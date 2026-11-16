@@ -125,3 +125,4 @@ public class SessionTakeoverResponseMessage implements ClusterMessage {
 		return STATUS_OK.equals(status);
 	}
 }
+// 536b7a

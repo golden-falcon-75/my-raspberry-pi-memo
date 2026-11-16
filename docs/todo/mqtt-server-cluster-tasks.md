@@ -638,3 +638,4 @@ public interface SharedSubscriptionStrategy {
 - `docs/todo/mqtt-server-cluster.md` (v3.0)
 - `docs/todo/mqtt-server-cluster-routing.md` (v1.2)
 - `docs/todo/mqtt-server-cluster-storage.md` (v1.2)
+

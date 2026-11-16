@@ -85,3 +85,5 @@ public interface IMqttMessageInterceptor {
 
 	}
 }
+
+// 2bc49f

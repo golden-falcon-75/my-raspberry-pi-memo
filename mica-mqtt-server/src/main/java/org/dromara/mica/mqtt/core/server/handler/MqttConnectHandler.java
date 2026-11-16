@@ -272,3 +272,5 @@ public class MqttConnectHandler extends AbstractMqttMessageHandler {
 		}
 	}
 }
+
+// 9b143f

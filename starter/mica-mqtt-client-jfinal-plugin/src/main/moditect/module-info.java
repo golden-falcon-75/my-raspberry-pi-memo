@@ -3,3 +3,5 @@ open module org.dromara.mica.mqtt.client.jfinal.plugin {
 	requires transitive org.dromara.mica.mqtt.client;
 	exports org.dromara.mica.mqtt.jfinal.client;
 }
+
+// 2000ee

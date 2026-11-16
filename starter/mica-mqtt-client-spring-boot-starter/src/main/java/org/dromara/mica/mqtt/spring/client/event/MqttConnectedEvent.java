@@ -43,3 +43,5 @@ public class MqttConnectedEvent implements Serializable {
 	private boolean isReconnect;
 
 }
+
+// 9855a7

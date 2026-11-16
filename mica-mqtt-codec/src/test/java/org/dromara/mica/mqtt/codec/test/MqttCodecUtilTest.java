@@ -35,3 +35,5 @@ class MqttCodecUtilTest {
 	}
 
 }
+
+// 20e247

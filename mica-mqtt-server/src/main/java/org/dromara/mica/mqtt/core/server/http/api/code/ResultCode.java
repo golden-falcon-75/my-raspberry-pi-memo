@@ -70,3 +70,5 @@ public enum ResultCode {
 		return resultCode;
 	}
 }
+
+// b30325

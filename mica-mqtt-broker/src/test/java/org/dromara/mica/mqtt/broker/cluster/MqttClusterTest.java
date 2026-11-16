@@ -71,3 +71,5 @@ class MqttClusterTest {
         assertEquals("/test/#", snm.getSubscriptions().get(0).getTopicFilter());
     }
 }
+
+// 46f9ec

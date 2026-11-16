@@ -67,3 +67,5 @@ public abstract class MqttProperty<T> {
 		return this.propertyId == that.propertyId && Objects.equals(this.value, that.value);
 	}
 }
+
+// ccfe24

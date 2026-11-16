@@ -59,3 +59,5 @@ class UserPropertyRoundTripTest {
 			decoded.getPropertyValue(MqttPropertyType.SUBSCRIPTION_IDENTIFIER));
 	}
 }
+
+// e6a693

@@ -115,3 +115,5 @@ public class MqttPubAckProperties {
 		return userProps;
 	}
 }
+
+// 0395ab

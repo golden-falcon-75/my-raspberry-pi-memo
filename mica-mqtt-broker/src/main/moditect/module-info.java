@@ -12,3 +12,5 @@ open module org.dromara.mica.mqtt.broker {
 	exports org.dromara.mica.mqtt.broker.cluster.pipeline.strategy;
 	exports org.dromara.mica.mqtt.broker.cluster.store;
 }
+
+// 902607

@@ -46,3 +46,5 @@ public @interface MqttServerFunction {
 	Class<? extends MqttDeserializer> deserialize() default MqttJsonDeserializer.class;
 
 }
+
+// b2dd89

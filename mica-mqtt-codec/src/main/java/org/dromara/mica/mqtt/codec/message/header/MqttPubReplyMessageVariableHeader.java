@@ -54,3 +54,5 @@ public final class MqttPubReplyMessageVariableHeader extends MqttMessageIdVariab
 			']';
 	}
 }
+
+// 9647bb

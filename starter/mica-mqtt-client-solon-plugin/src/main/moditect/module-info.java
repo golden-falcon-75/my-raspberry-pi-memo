@@ -7,3 +7,5 @@ open module org.dromara.mica.mqtt.client.solon.plugin {
 	exports org.dromara.mica.mqtt.client.solon.config;
 	provides org.noear.solon.core.Plugin with org.dromara.mica.mqtt.client.solon.integration.MqttClientPluginImpl;
 }
+
+// 52e582

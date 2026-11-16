@@ -31,3 +31,5 @@ public class IntegerProperty extends MqttProperty<Integer> {
 		return "IntegerProperty(" + propertyId + ", " + value + ')';
 	}
 }
+
+// 9b9923

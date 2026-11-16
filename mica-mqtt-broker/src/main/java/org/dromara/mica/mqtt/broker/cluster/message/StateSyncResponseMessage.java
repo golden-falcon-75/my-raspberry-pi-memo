@@ -84,3 +84,5 @@ public class StateSyncResponseMessage implements ClusterMessage {
 		this.subscriptionMap = subscriptionMap;
 	}
 }
+
+// 7720ee

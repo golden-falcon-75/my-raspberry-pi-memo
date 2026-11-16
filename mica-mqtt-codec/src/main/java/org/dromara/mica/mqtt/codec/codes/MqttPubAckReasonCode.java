@@ -58,3 +58,5 @@ public enum MqttPubAckReasonCode implements MqttReasonCode {
 	}
 
 }
+
+// 8c42e8

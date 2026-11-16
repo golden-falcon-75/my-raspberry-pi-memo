@@ -247,3 +247,5 @@ public interface IMqttClientSession {
 	void clean();
 
 }
+
+// 4c684f

@@ -17,3 +17,5 @@ public class User<T> {
 		return user2;
 	}
 }
+
+// 7a94b0

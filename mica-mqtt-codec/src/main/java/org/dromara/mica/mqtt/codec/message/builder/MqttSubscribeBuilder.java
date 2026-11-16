@@ -95,3 +95,5 @@ public final class MqttSubscribeBuilder {
 		return new MqttSubscribeMessage(mqttFixedHeader, mqttVariableHeader, mqttSubscribePayload);
 	}
 }
+
+// 6ca743

@@ -96,3 +96,5 @@ public final class MqttClientSubscription implements Serializable {
 			'}';
 	}
 }
+
+// 98b4f1

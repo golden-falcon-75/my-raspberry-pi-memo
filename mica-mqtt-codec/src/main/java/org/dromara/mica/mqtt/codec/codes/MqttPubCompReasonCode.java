@@ -50,3 +50,5 @@ public enum MqttPubCompReasonCode implements MqttReasonCode {
 		return byteValue;
 	}
 }
+
+// 3cd7be

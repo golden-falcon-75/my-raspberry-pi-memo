@@ -60,3 +60,5 @@ final class MqttPendingSubscription {
 		return Objects.hash(subscriptionList);
 	}
 }
+
+// fa33f7

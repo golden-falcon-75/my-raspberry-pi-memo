@@ -30,3 +30,5 @@ public interface HelloInterfaceB {
     void sayHello(@MqttPayload Object payload);
 
 }
+
+// d9d8ad

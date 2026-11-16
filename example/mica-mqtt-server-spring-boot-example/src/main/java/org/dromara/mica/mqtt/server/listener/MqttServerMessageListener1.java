@@ -35,3 +35,5 @@ public class MqttServerMessageListener1 implements IMqttMessageListener, SmartIn
 		mqttServerTemplate = applicationContext.getBean(MqttServerTemplate.class);
 	}
 }
+
+// 6fb00d

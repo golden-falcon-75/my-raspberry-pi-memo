@@ -88,3 +88,5 @@ public class WillMessageNotifyMessage implements ClusterMessage {
 		this.willMessage = willMessage;
 	}
 }
+
+// fd5cfc

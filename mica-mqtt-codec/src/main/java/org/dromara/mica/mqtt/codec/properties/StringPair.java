@@ -44,3 +44,5 @@ public final class StringPair {
 		return Objects.equals(this.key, that.key) && Objects.equals(this.value, that.value);
 	}
 }
+
+// 8e82e8

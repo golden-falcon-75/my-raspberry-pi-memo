@@ -47,3 +47,5 @@ body:
       description: 详细问题，具体版本号和使用场景，提供相应截图和日志
     validations:
       required: true
+
+# 66d261

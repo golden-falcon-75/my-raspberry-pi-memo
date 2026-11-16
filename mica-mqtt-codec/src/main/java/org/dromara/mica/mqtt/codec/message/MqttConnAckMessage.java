@@ -50,3 +50,5 @@ public final class MqttConnAckMessage extends MqttMessage {
 		return new MqttConnAckBuilder();
 	}
 }
+
+// 97ac4f

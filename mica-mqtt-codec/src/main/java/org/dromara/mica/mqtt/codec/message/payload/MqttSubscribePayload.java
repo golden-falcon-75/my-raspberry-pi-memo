@@ -51,3 +51,5 @@ public final class MqttSubscribePayload {
 		return builder.append(']').toString();
 	}
 }
+
+// d4e1fc

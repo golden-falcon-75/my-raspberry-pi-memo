@@ -963,3 +963,4 @@ MqttServer server = MqttBroker.create()
 **配套文档**：
 - `docs/todo/mqtt-server-cluster.md`（基础集群）
 - `docs/todo/mqtt-server-cluster-routing.md`（路由 + 共享订阅）
+

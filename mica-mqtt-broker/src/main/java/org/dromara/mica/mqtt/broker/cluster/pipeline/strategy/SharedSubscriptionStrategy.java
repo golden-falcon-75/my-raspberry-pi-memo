@@ -71,3 +71,5 @@ public interface SharedSubscriptionStrategy {
 	 */
 	String name();
 }
+
+// fe63ce

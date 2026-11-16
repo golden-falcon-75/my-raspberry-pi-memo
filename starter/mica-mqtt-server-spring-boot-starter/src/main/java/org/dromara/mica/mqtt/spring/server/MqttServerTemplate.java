@@ -289,3 +289,5 @@ public class MqttServerTemplate {
 	}
 
 }
+
+// b6ec12

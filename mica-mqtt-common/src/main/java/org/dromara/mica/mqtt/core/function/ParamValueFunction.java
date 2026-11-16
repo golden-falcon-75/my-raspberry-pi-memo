@@ -39,3 +39,5 @@ public interface ParamValueFunction {
 	Object getValue(ChannelContext context, String topic, MqttPublishMessage message, byte[] payload);
 
 }
+
+// b4f7fb

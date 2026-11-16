@@ -120,3 +120,5 @@ public final class MqttPublishBuilder {
 		return new MqttPublishMessage(mqttFixedHeader, mqttVariableHeader, payload);
 	}
 }
+
+// fd5e16

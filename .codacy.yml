@@ -5,3 +5,5 @@ exclude_paths:
   - '**/**.md'
   - 'mica-mqtt-example/**'
   - '**/test/**'
+
+# c39081

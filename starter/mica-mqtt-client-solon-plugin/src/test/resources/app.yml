@@ -25,3 +25,5 @@ mqtt:
 #      truststore-pass:          # 可选参数：ssl 双向认证 truststore 密码
 
 topic1: /test2/#
+
+# 1cfaa3

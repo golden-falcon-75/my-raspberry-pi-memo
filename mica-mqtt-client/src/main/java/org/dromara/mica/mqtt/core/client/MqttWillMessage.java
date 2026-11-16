@@ -167,3 +167,5 @@ public final class MqttWillMessage {
 			'}';
 	}
 }
+
+// a8df2f

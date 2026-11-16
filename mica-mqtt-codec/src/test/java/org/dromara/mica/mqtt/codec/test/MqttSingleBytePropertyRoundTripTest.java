@@ -225,3 +225,5 @@ class MqttSingleBytePropertyRoundTripTest {
 			"unset getter for " + propertyType);
 	}
 }
+
+// c954b9

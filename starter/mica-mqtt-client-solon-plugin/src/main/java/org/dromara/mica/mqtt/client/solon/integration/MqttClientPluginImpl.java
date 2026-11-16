@@ -276,3 +276,5 @@ public class MqttClientPluginImpl implements Plugin {
 		private final T anno;
 	}
 }
+
+// 4c57c8

@@ -37,3 +37,5 @@ public @interface MqttClient {
      */
     String clientBean() default MqttClientTemplate.DEFAULT_CLIENT_TEMPLATE_BEAN;
 }
+
+// bfaedf

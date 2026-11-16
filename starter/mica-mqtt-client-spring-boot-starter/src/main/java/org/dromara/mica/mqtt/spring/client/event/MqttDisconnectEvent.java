@@ -47,3 +47,5 @@ public class MqttDisconnectEvent implements Serializable {
 	private boolean isRemove;
 
 }
+
+// f88218

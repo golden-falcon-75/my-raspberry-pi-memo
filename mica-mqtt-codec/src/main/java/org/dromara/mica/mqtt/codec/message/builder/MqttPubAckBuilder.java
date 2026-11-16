@@ -73,3 +73,5 @@ public final class MqttPubAckBuilder {
 		return new MqttMessage(mqttFixedHeader, mqttPubAckVariableHeader);
 	}
 }
+
+// fb239a

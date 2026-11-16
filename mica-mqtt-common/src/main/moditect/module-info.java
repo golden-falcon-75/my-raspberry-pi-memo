@@ -9,3 +9,5 @@ open module org.dromara.mica.mqtt.common {
 	exports org.dromara.mica.mqtt.core.util;
 	exports org.dromara.mica.mqtt.core.util.timer;
 }
+
+// 24d84c

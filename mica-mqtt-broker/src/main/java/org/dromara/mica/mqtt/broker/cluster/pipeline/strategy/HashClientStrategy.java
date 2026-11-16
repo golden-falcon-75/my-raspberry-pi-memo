@@ -68,3 +68,5 @@ public class HashClientStrategy implements SharedSubscriptionStrategy {
 		return "hash_client";
 	}
 }
+
+// bea5e9

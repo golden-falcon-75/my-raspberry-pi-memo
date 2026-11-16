@@ -92,3 +92,5 @@ public class RetainMessageHandler implements MqttPublishPipelineHandler {
 		return true; // 保留消息处理失败应中断流程，防止数据不一致
 	}
 }
+
+// be07a9

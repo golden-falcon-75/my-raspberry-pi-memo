@@ -45,3 +45,5 @@ public class MqttClientDisConnectListener implements EventListener<MqttDisconnec
 				.password("newPassword");
 	}
 }
+
+// 930e39

@@ -47,3 +47,5 @@ public @interface MqttClientPublish {
     MqttQoS qos() default MqttQoS.QOS0;
 
 }
+
+// 1a8517

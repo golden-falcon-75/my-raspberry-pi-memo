@@ -64,3 +64,5 @@ public final class MqttDisconnectBuilder {
 		return new MqttMessage(mqttFixedHeader, mqttDisconnectVariableHeader);
 	}
 }
+
+// 6343c8

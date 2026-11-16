@@ -91,3 +91,5 @@ public final class MqttPendingPublish {
 		return Objects.hash(message, qos);
 	}
 }
+
+// 56edc4

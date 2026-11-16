@@ -150,3 +150,4 @@ All new Java files must include the Apache License 2.0 header:
 - **Safety**: Do not commit secrets or breaking changes without user confirmation.
 - **Verification**: After making changes, always run `mvn compile` to verify the code compiles.
 - **Testing**: Run relevant tests after modifications to ensure no regressions.
+

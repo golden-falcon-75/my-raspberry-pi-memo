@@ -16,3 +16,4 @@ public interface MqttServerPropertiesCustomizer {
 	void customize(MqttServerProperties properties);
 
 }
+// ed8312

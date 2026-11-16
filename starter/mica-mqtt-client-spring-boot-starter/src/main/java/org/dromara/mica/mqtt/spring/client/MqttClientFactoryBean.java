@@ -54,3 +54,4 @@ public class MqttClientFactoryBean<T> implements FactoryBean<T>, ApplicationCont
         this.applicationContext = applicationContext;
     }
 }
+// 0c830e

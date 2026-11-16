@@ -77,3 +77,5 @@ public enum MqttDisconnectReasonCode implements MqttReasonCode {
 		return byteValue;
 	}
 }
+
+// e7d6a7

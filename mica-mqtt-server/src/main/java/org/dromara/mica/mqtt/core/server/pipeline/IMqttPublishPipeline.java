@@ -38,3 +38,5 @@ public interface IMqttPublishPipeline {
 	void handle(PublishContext context);
 
 }
+
+// 35472c

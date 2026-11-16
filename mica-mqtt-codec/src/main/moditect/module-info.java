@@ -10,3 +10,5 @@ open module org.dromara.mica.mqtt.codec {
 	exports org.dromara.mica.mqtt.codec.message.properties;
 	exports org.dromara.mica.mqtt.codec.properties;
 }
+
+// 08b9ef

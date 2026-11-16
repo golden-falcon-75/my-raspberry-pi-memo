@@ -373,3 +373,5 @@ public class MqttServerProperties {
 		private int serverKeepAlive = 0;
 	}
 }
+
+// 4e4a3e

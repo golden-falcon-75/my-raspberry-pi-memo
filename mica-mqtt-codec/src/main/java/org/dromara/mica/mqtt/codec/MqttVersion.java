@@ -81,3 +81,5 @@ public enum MqttVersion {
 		return fullName;
 	}
 }
+
+// 99b975

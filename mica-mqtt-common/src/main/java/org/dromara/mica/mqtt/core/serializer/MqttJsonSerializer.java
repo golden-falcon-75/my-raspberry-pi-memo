@@ -31,3 +31,5 @@ public class MqttJsonSerializer implements MqttSerializer {
 	}
 
 }
+
+// 82d3a9

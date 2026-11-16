@@ -39,3 +39,5 @@ public class DefaultMqttConnectStatusListener implements IMqttConnectStatusListe
 		logger.info("Mqtt clientId:{} username:{} offline reason:{}.", clientId, username, reason);
 	}
 }
+
+// 2c195d

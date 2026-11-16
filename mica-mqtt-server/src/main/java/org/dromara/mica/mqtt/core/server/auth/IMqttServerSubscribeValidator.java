@@ -59,3 +59,5 @@ public interface IMqttServerSubscribeValidator {
 	boolean isValid(ChannelContext context, String clientId, String topicFilter, MqttQoS qoS);
 
 }
+
+// c6ccc3

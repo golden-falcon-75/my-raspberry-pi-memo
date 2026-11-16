@@ -76,3 +76,5 @@ final class SubscribeData {
 		return of(qos, noLocal);
 	}
 }
+
+// 2c2528

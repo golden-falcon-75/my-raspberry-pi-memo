@@ -40,3 +40,5 @@ public abstract class AbstractMqttMessageHandler implements IMqttMessageHandler 
 		this.taskService = taskService;
 	}
 }
+
+// 636480

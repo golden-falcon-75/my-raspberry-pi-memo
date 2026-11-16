@@ -69,3 +69,5 @@ public final class MqttAuthBuilder {
 		return new MqttMessage(mqttFixedHeader, mqttAuthVariableHeader);
 	}
 }
+
+// 6220b3

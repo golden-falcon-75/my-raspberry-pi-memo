@@ -48,3 +48,5 @@ public class MqttServerConfiguration {
 	}
 
 }
+
+// 896b59

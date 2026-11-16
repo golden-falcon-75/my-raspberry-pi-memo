@@ -150,3 +150,5 @@ public class MqttClientSubscribeDetector implements BeanPostProcessor {
 	}
 
 }
+
+// 0c3dc6

@@ -58,3 +58,5 @@ public final class MqttIdentifierRejectedException extends DecoderException {
 	}
 
 }
+
+// 5786f1

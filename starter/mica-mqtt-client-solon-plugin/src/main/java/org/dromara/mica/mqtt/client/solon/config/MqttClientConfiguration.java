@@ -45,3 +45,5 @@ public class MqttClientConfiguration {
 	}
 
 }
+
+// b9d129

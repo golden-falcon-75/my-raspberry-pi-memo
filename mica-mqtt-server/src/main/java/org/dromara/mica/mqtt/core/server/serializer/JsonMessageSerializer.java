@@ -37,3 +37,5 @@ public class JsonMessageSerializer implements org.dromara.mica.mqtt.core.server.
 	}
 
 }
+
+// 0666a7

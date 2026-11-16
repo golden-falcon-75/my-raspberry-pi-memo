@@ -29,3 +29,5 @@ public interface HelloInterfaceA {
     @MqttClientPublish("/test/HelloInterfaceA")
     void sayHello(@MqttPayload Object payload);
 }
+
+// bf4f70

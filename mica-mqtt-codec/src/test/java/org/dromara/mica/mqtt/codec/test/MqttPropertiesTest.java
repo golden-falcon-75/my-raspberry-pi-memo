@@ -303,3 +303,4 @@ class MqttPropertiesTest {
 		assertTrue(properties.getProperties(UNKNOWN_PROPERTY_ID).isEmpty());
 	}
 }
+// 659571

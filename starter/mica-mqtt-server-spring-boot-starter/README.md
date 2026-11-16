@@ -434,3 +434,4 @@ curl -u mica:mica http://localhost:18083/mqtt/publish?topic=/test&message=hello
 | mqtt_messages_received_bytes   | 已处理消息字节数 |
 | mqtt_messages_send_packets     | 已发送消息数      |
 | mqtt_messages_send_bytes       | 已发送消息字节数  |
+

@@ -481,3 +481,5 @@ public class MqttClientTemplate {
 		client.stop();
 	}
 }
+
+// fda748

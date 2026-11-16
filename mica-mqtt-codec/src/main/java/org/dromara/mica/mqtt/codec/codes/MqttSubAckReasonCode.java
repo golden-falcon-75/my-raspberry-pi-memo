@@ -75,3 +75,5 @@ public enum MqttSubAckReasonCode implements MqttReasonCode {
 		}
 	}
 }
+
+// 623b30

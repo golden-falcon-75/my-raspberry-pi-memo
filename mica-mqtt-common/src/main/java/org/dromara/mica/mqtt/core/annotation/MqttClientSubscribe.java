@@ -74,3 +74,5 @@ public @interface MqttClientSubscribe {
 	String clientTemplateBean() default MqttClientSubscribe.DEFAULT_CLIENT_TEMPLATE_BEAN;
 
 }
+
+// 7d02ef

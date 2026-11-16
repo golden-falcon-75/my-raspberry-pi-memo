@@ -38,3 +38,5 @@ public interface IMqttClientGlobalMessageListener {
 	void onMessage(ChannelContext context, String topic, MqttPublishMessage message, byte[] payload);
 
 }
+
+// 0c0d7d

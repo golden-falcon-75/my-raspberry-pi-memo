@@ -119,3 +119,4 @@ class SessionMessagesTest {
 		assertEquals("client-e", ((SessionDeleteNotifyMessage) decoded).getClientId());
 	}
 }
+// 02c514

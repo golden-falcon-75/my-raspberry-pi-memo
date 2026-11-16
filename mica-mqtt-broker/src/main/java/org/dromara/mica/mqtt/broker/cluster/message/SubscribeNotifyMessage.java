@@ -95,3 +95,5 @@ public class SubscribeNotifyMessage implements ClusterMessage {
 		this.subscriptions = subscriptions;
 	}
 }
+
+// 985cbd

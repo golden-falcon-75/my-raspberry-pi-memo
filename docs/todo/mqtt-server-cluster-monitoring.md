@@ -151,3 +151,4 @@ automatically on the next open.  If the file is permanently damaged:
 
 These numbers are conservative; the broker's actual ceiling depends on
 hardware and payload size.  Always load-test before production.
+

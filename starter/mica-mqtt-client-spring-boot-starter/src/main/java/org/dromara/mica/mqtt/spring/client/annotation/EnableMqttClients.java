@@ -36,3 +36,5 @@ public @interface EnableMqttClients {
 
     String[] basePackages() default {};
 }
+
+// 2d7a72

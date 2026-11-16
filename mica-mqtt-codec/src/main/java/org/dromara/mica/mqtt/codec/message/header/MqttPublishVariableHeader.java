@@ -59,3 +59,5 @@ public final class MqttPublishVariableHeader {
 			']';
 	}
 }
+
+// 62edfa

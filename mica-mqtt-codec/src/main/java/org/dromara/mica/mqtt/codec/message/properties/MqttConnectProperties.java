@@ -255,3 +255,5 @@ public class MqttConnectProperties {
 		return userProps;
 	}
 }
+
+// bd9887

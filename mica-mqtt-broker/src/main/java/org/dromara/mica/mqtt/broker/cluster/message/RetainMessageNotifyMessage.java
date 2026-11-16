@@ -102,3 +102,5 @@ public class RetainMessageNotifyMessage implements ClusterMessage {
 		this.retainMessage = retainMessage;
 	}
 }
+
+// aef379

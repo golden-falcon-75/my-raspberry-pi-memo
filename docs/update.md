@@ -191,3 +191,4 @@ org.tio.server.AioServer -> org.tio.server.TioServer
 ```
 
 由于 mica-mqtt 已封装底层网络 API，**普通用户**通常无需关注，本次升级主要是为了支持 Java 8 环境。
+

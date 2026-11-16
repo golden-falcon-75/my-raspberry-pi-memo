@@ -69,3 +69,5 @@ public final class MqttConnAckBuilder {
 		return new MqttConnAckMessage(mqttFixedHeader, mqttConnAckVariableHeader);
 	}
 }
+
+// 2052a8

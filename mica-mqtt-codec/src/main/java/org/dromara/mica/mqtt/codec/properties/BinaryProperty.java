@@ -31,3 +31,5 @@ public final class BinaryProperty extends MqttProperty<byte[]> {
 		return "BinaryProperty(" + propertyId + ", " + value.length + " bytes)";
 	}
 }
+
+// 2c4c8f

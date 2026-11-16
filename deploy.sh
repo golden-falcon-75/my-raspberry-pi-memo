@@ -41,3 +41,5 @@ if [ "$profile" = "snapshot" ]; then
 else
     mvn clean deploy -Prelease -pl "$modules"
 fi
+
+# e6ccb7

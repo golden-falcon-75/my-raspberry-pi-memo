@@ -28,3 +28,5 @@ public class BasicAuthFilter extends TokenAuthFilter {
 		super(TokenAuthFilter.AUTHORIZATION_HEADER_NAME, SCHEME, new BasicAuthValidator(username, password));
 	}
 }
+
+// f0a27e

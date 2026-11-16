@@ -70,3 +70,5 @@ public enum MqttQoS {
 	}
 
 }
+
+// f68424

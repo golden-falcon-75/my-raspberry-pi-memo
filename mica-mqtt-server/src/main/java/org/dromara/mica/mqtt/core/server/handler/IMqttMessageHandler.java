@@ -49,3 +49,5 @@ public interface IMqttMessageHandler {
 	 */
 	void handle(ChannelContext context, MqttMessage message);
 }
+
+// 14319a

@@ -37,3 +37,5 @@ public interface MqttDeserializer {
 	<T> T deserialize(byte[] bytes, Type type);
 
 }
+
+// b48176

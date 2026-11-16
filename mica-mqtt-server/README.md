@@ -169,3 +169,4 @@ MqttServer.create()
 | `new BasicAuthFilter(username, password)` | `Authorization: Basic base64` | Basic 等价于 `TokenAuthFilter("authorization", "Basic", BasicAuthValidator)` |
 
 校验失败返回 401,并设置 `WWW-Authenticate: <scheme> realm="Mica mqtt realm"` 响应头。
+

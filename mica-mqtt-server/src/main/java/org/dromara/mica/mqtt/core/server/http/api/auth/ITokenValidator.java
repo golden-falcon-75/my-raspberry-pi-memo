@@ -37,3 +37,5 @@ public interface ITokenValidator {
 	 */
 	boolean validate(HttpRequest request, String token);
 }
+
+// ff5c06

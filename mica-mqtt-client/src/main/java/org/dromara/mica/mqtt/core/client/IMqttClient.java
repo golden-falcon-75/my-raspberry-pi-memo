@@ -46,3 +46,5 @@ public interface IMqttClient {
 		);
 	}
 }
+
+// 37a4ef

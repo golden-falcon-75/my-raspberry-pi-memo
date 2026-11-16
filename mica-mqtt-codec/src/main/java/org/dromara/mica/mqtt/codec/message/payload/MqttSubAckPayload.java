@@ -87,3 +87,5 @@ public class MqttSubAckPayload {
 			']';
 	}
 }
+
+// 634aff

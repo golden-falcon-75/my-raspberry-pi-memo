@@ -66,3 +66,5 @@ public class ClientDisconnectMessage implements ClusterMessage {
 		this.clientId = clientId;
 	}
 }
+
+// 00fd25

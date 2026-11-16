@@ -43,3 +43,5 @@ public class DecoderException extends RuntimeException {
 		super(message, cause, enableSuppression, writableStackTrace);
 	}
 }
+
+// 559228

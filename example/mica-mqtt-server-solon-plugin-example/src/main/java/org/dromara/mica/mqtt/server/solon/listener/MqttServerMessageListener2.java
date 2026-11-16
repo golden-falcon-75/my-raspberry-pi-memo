@@ -46,3 +46,5 @@ public class MqttServerMessageListener2 {
 		log.info("clientNode:{} topic:{} topicVars:{} publishMessage:{} message:{}", clientNode, topic, topicVars, publishMessage, new String(message));
 	}
 }
+
+// 15b8a6

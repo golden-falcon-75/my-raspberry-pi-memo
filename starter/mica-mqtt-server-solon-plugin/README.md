@@ -410,3 +410,4 @@ curl -u mica:mica http://localhost:18083/mqtt/publish?topic=/test&message=hello
 #### 配置说明
 
 solon 官方配置文档：https://solon.noear.org/article/588
+

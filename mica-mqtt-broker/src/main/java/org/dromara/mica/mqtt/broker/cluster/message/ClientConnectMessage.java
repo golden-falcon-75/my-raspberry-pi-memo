@@ -67,3 +67,5 @@ public class ClientConnectMessage implements ClusterMessage {
 		this.clientId = clientId;
 	}
 }
+
+// 810c58

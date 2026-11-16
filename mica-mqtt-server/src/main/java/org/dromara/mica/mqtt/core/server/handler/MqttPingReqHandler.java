@@ -53,3 +53,5 @@ public class MqttPingReqHandler extends AbstractMqttMessageHandler {
 		logger.debug("PingReq - PingResp send clientId:{} result:{}", clientId, result);
 	}
 }
+
+// 66db7f

@@ -73,3 +73,5 @@ public class PublishForwardMessage implements ClusterMessage {
 		this.message = message;
 	}
 }
+
+// 9f7469

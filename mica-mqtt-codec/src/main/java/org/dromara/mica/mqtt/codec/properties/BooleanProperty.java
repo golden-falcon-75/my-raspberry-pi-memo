@@ -30,3 +30,5 @@ public final class BooleanProperty extends IntegerProperty {
 		return "BooleanProperty(" + propertyId + ", " + value + ')';
 	}
 }
+
+// e16c79

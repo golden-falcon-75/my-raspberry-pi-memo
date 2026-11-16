@@ -44,3 +44,5 @@ public interface IMqttClientConnectListener {
 	void onDisconnect(ChannelContext context, Throwable throwable, String remark, boolean isRemove);
 
 }
+
+// 0ea6f5

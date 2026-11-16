@@ -836,3 +836,5 @@ public enum DefaultMessageSerializer implements IMessageSerializer {
 	}
 
 }
+
+// e1d80c

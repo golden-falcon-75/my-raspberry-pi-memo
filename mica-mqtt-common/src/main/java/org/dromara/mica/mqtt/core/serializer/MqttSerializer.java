@@ -32,3 +32,5 @@ public interface MqttSerializer {
 	byte[] serialize(Object message);
 
 }
+
+// 087f79

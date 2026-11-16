@@ -56,3 +56,5 @@ public class MqttMessageInterceptor implements IMqttMessageInterceptor {
 		logger.info("===处理完成 ip:{} clientId:{} message:{} 耗时:{}", clientNode, clientId, message, cost);
 	}
 }
+
+// 29536a

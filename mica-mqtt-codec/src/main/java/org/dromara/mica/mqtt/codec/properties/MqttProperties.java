@@ -205,3 +205,5 @@ public final class MqttProperties {
 			Collections.singletonList(props.get(propertyId));
 	}
 }
+
+// 664fd1

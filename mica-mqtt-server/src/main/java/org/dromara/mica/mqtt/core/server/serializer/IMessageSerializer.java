@@ -42,3 +42,5 @@ public interface IMessageSerializer {
 	Message deserialize(byte[] data);
 
 }
+
+// bb297e

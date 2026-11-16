@@ -41,3 +41,5 @@ public interface IMqttMessagePipeline {
 	boolean handle(Message message);
 
 }
+
+// 8406a6

@@ -61,3 +61,5 @@ public class MqttPublishMessage extends MqttMessage {
 		return new MqttPublishBuilder();
 	}
 }
+
+// 758066

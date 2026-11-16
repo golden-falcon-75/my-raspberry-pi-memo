@@ -16,3 +16,4 @@ public interface MqttClientPropertiesCustomizer {
 	void customize(MqttClientProperties properties);
 
 }
+// 4e9eb3

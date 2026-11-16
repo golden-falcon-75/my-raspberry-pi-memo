@@ -46,3 +46,5 @@ public class MqttClientOfflineEvent implements Serializable {
 	private long ts;
 
 }
+
+// 63e94c

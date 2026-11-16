@@ -166,3 +166,5 @@ public class InMemoryMqttSessionManager implements IMqttSessionManager {
 	}
 
 }
+
+// 600794

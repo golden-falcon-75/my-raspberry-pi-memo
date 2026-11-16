@@ -816,3 +816,4 @@ cluster_shared_sub_dispatch_latency_seconds               # 延迟分布
 **配套文档**：
 - `docs/todo/mqtt-server-cluster.md` (v3.0)（基础集群）
 - `docs/todo/mqtt-server-cluster-storage.md` (v1.2)（存储层）
+

@@ -59,3 +59,5 @@ public final class MqttSubAckMessage extends MqttMessage {
 		return new MqttSubAckBuilder();
 	}
 }
+
+// 36acf1

@@ -61,3 +61,5 @@ public interface IMqttServerAuthHandler {
 	boolean authenticate(ChannelContext context, String uniqueId, String clientId, String username, String password);
 
 }
+
+// d7aa32

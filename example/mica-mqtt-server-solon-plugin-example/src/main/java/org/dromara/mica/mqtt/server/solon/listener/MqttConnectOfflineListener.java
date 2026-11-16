@@ -35,3 +35,5 @@ public class MqttConnectOfflineListener implements EventListener<MqttClientOffli
 		log.info("MqttClientOnlineEvent:{}", mqttClientOfflineEvent);
 	}
 }
+
+// 691faa

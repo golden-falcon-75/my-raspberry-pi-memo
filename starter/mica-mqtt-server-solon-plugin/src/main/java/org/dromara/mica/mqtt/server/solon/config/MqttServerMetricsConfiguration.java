@@ -36,3 +36,5 @@ public class MqttServerMetricsConfiguration {
 	}
 
 }
+
+// 6f0b01

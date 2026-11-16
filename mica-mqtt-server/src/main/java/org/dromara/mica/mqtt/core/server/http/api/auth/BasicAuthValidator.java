@@ -42,3 +42,5 @@ public class BasicAuthValidator implements ITokenValidator {
 		return this.token.equals(token);
 	}
 }
+
+// d95e59

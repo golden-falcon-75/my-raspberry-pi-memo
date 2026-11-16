@@ -19,3 +19,5 @@ public class MqttAuthHandler implements IMqttServerAuthHandler {
 	}
 
 }
+
+// 17f83c

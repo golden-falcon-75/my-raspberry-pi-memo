@@ -77,3 +77,5 @@ public class MqttPubCompHandler extends AbstractMqttMessageHandler {
 		return MqttPubCompReasonCode.SUCCESS.value();
 	}
 }
+
+// 9f6a1c

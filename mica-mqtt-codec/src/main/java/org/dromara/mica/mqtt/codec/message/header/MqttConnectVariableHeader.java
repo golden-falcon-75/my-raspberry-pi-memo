@@ -136,3 +136,5 @@ public final class MqttConnectVariableHeader {
 			']';
 	}
 }
+
+// 2112b0
